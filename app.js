@@ -348,6 +348,7 @@ let stepCount = 0;            // 累計步進次數
 let baseWheelRad = 0;         // 樞輪基準轉角
 let shichenStepOffset = 48;   // 預設對應「午正初刻」(48 / 96)
 let targetJumpOffset = null;
+let skyOffset = 0;             // 時鐘頁依日期設定，互動頁維持夏至
 let torquePulse = 0;
 
 let activeStarKey = 'sun';
@@ -1465,18 +1466,17 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
 
     // 頂層（F1, Y=4.48）正前方三門擊樂司辰（左紅擊木鼓、中綠鳴金鉦、右綠撞銅鐘）與音波光環
     const topStage = new THREE.Group();
-    topStage.position.set(0, PAGODA_LEVELS_Y[4] + 0.06, PAGODA_WHEEL_R + 0.15);
-    groups.pagodaWheels.add(topStage);
+    topStage.position.set(0, PAGODA_LEVELS_Y[4] + 0.05, 2.79);
+    groups.pagodaFacade.add(topStage);
 
     function makeStriker(xOff, rMat, type, parent = topStage) {
         const u = new THREE.Group();
         u.position.x = xOff;
         parent.add(u);
 
-        const b = new THREE.Mesh(robeGeo, rMat); b.position.set(-0.08, 0.17, 0);
-        const h = new THREE.Mesh(headGeo, MAT.skinWood); h.position.set(-0.08, 0.38, 0);
-        const c = new THREE.Mesh(capGeo, MAT.futouBlack); c.position.set(-0.08, 0.415, 0);
-        u.add(b, h, c);
+        const body = makeOfficial(rMat, { belt: MAT.futouBlack, collar: MAT.collar, skin: MAT.skinWood, hat: MAT.futouBlack });
+        body.position.x = -0.08;
+        u.add(body);
 
         const arm = new THREE.Group();
         arm.position.set(-0.02, 0.28, 0.03);
@@ -3217,7 +3217,7 @@ function updateMasterSimulation(dt) {
     midBranchShaft.rotation.x = -tianZhuAngle * 1.125;
     upperSlantShaft.rotation.y = -tianZhuAngle * 1.125;
     // 夏至太陽（赤經 90°）在午正時位於正南中天
-    const skyAngle = diurnalAngle - Math.PI;
+    const skyAngle = diurnalAngle - Math.PI + skyOffset;
 
     pagodaCentralRotor.rotation.y = -diurnalAngle;
     globeRotor.rotation.y = -skyAngle;

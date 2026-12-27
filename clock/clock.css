@@ -1,0 +1,25 @@
+/* 時鐘頁：收起互動頁的面板，只留時間 */
+#top-ui,#bottom-ui,#hotspots-layer{display:none!important}
+#clock-face{position:fixed;z-index:20;left:0;right:0;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 56px);text-align:center;pointer-events:none;text-shadow:0 2px 14px #05070a,0 0 3px #05070a;transition:transform 2s}
+#ck-ke{font-family:var(--serif);font-size:clamp(26px,8vmin,64px);line-height:1.25;color:#f3cf82;letter-spacing:.06em}
+#ck-time{font-size:clamp(72px,24vmin,220px);line-height:1;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#ck-date{font-size:clamp(15px,3.4vmin,28px);margin-top:.3em}
+#ck-next{font-size:clamp(13px,2.4vmin,20px);color:var(--dim);font-variant-numeric:tabular-nums}
+#clock-bar{position:fixed;z-index:30;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:6px;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+#clock-bar button,#clock-bar a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:14px;border-radius:8px;background:rgba(11,14,20,.88);border:1px solid var(--line);color:var(--pale);text-decoration:none}
+#clock-bar [aria-pressed=true]{border-color:var(--gold);color:#f3cf82;font-weight:400}
+#ck-awake{position:fixed;z-index:30;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);padding:5px 12px;border-radius:8px;background:rgba(8,11,17,.85);text-align:center;font-size:13px;color:var(--pale);opacity:0;transition:opacity .3s;pointer-events:none}
+.controls-on #clock-bar{opacity:1;visibility:visible}
+.controls-on #ck-awake{opacity:1}
+body:not(.controls-on),body:not(.controls-on) #canvas-container{cursor:none}
+body::after{content:"";position:fixed;inset:0;z-index:15;pointer-events:none}
+@media (orientation:portrait){
+  body::after{background:linear-gradient(to top,rgba(8,11,17,.94) 26%,rgba(8,11,17,.72) 42%,transparent 58%)}
+  #clock-face{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 58px)}
+}
+@media (orientation:portrait) and (max-width:560px){#clock-face{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 108px)}}
+@media (orientation:landscape){
+  body::after{background:linear-gradient(to right,rgba(8,11,17,.86) 12%,rgba(8,11,17,.6) 30%,transparent 48%)}
+  #clock-face{left:max(24px,env(safe-area-inset-left));right:auto;bottom:auto;top:50%;margin-top:-22vmin;text-align:left}
+  #ck-time{margin-left:-.04em}
+}

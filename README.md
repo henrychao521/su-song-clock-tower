@@ -11,3 +11,7 @@
 純靜態網頁，沒有建置步驟，也不連外部網站。
 
 製作：趙珩宇（[livingtech.education](https://livingtech.education)）
+
+## 時鐘頁
+
+`clock/` 是即時時鐘：照裝置的當地時間運轉，每 15 分鐘木人報時一次，可當待機畫面。
