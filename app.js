@@ -548,7 +548,7 @@ function genPlaqueAtlasTexture() {
         ctx.strokeRect(x + 4, y + 4, cw - 8, ch - 8);
 
         const chars = texts[i].split('');
-        ctx.fillStyle = '#1a0f08';
+        ctx.fillStyle = '#080504';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const fs = chars.length <= 2 ? 40 : 33;
@@ -667,7 +667,7 @@ function initMaterials() {
     MAT.baseBronze = new THREE.MeshStandardMaterial({ color: 0x7a6238, roughness: 0.62, metalness: 0.45 });
     MAT.collar = new THREE.MeshStandardMaterial({ color: 0xf0e6d2, roughness: 0.7 });
     MAT.roofRidge = new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.55, metalness: 0.12 });
-    MAT.figurePaint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0.04 });
+    MAT.figurePaint = new THREE.MeshStandardMaterial({ map: loadPaintTexture(), vertexColors: true, roughness: 0.62, metalness: 0.03 });
     MAT.robeRed = new THREE.MeshStandardMaterial({ color: 0xb83b2b, roughness: 0.54, metalness: 0.05 });
     MAT.robePurple = new THREE.MeshStandardMaterial({ color: 0x6b3f86, roughness: 0.54, metalness: 0.05 });
     MAT.futouBlack = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.48, metalness: 0.10 });
@@ -1380,6 +1380,7 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
         const u0 = (col + 0.04) / PLAQUE_COLS, u1 = (col + 0.96) / PLAQUE_COLS;
         const v1 = 1.0 - (row + 0.04) / PLAQUE_ROWS, v0 = 1.0 - (row + 0.96) / PLAQUE_ROWS;
         const uv = g.attributes.uv;
+        for (let vi = 0; vi < 24; vi++) uv.setXY(vi, (col + 0.075) / PLAQUE_COLS, 1 - (row + 0.5) / PLAQUE_ROWS);
         for (let vi = 16; vi <= 19; vi++) {
             const lid = vi - 16;
             uv.setXY(vi, (lid === 1 || lid === 3) ? u1 : u0, (lid === 0 || lid === 1) ? v1 : v0);
@@ -2523,14 +2524,28 @@ function makeDougong(mats) {
 // 所有零件用頂點顏色上彩，合成一個網格；同款木人以 InstancedMesh 共用
 // -------------------------------------------------------------------------
 const FIG = {
-    red: 0x5e1d1c, purple: 0x33285f, green: 0x124a30, skin: 0xc99a72, black: 0x121115, gold: 0xb87f1a,
-    jade: 0x1f7a50, lip: 0x8a3328, base: 0xa87a1c, wood: 0x84502a, tassel: 0xe9b7bd, white: 0xe6dcc8
+    red: 0x5e1d1c, purple: 0x33285f, green: 0x124a30, skin: 0xde9f6d, black: 0x121115, gold: 0xb87f1a,
+    jade: 0x1f7a50, skinDark: 0xa0724e, lip: 0x8a3328, base: 0xa87a1c, wood: 0x84502a, tassel: 0xb98a86, white: 0xe6dcc8
 };
+// 彩繪圖集：上半左右兩張臉（AI 生成的木偶臉彩繪），下半是舊漆面；下半乘上頂點顏色
+const PAINT_URL = new URL('figures.webp', document.currentScript ? document.currentScript.src : location.href).href;
+function loadPaintTexture() {
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = c.height = 8;
+    x.fillStyle = '#eaae7c'; x.fillRect(0, 0, 8, 4);
+    x.fillStyle = '#e4e4e4'; x.fillRect(0, 4, 8, 4);
+    const tex = new THREE.CanvasTexture(c), img = new Image();
+    tex.anisotropy = 4;
+    img.onload = () => { tex.image = img; tex.needsUpdate = true; };
+    img.src = PAINT_URL;
+    return tex;
+}
+const mirror = t => { t = Math.abs(t) % 2; return t > 1 ? 2 - t : t; };
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 class PaintedShape {
-    constructor() { this.pos = []; this.nor = []; this.col = []; }
-    add(geo, hex, matrix, shade) {
+    constructor() { this.pos = []; this.nor = []; this.col = []; this.uv = []; }
+    add(geo, hex, matrix, shade, faceUV) {
         const g = geo.index ? geo.toNonIndexed() : geo;
         if (matrix) g.applyMatrix4(matrix);
         const p = g.attributes.position, n = g.attributes.normal, c = new THREE.Color(hex);
@@ -2539,6 +2554,9 @@ class PaintedShape {
             this.pos.push(p.getX(i), p.getY(i), p.getZ(i));
             this.nor.push(n.getX(i), n.getY(i), n.getZ(i));
             this.col.push(c.r * s, c.g * s, c.b * s);
+            const k = geo.index ? geo.index.array[i] : i;
+            if (faceUV) this.uv.push(faceUV[k * 2], faceUV[k * 2 + 1]);
+            else this.uv.push(0.01 + 0.98 * mirror(0.5 + (p.getX(i) + p.getZ(i) * 0.7) * 2.6), 0.01 + 0.47 * mirror(p.getY(i) / 0.45));
         }
         return this;
     }
@@ -2592,17 +2610,50 @@ class PaintedShape {
         }
         return this.add(g, hex, null, shade);
     }
+    // 把另一組零件縮放、轉向後併進來（頭和帽子一起調整比例）
+    merge(o, matrix) {
+        const p = v3(), nm = new THREE.Matrix3().getNormalMatrix(matrix);
+        for (let i = 0; i < o.pos.length; i += 3) {
+            p.fromArray(o.pos, i).applyMatrix4(matrix); this.pos.push(p.x, p.y, p.z);
+            p.fromArray(o.nor, i).applyMatrix3(nm).normalize(); this.nor.push(p.x, p.y, p.z);
+        }
+        for (const v of o.col) this.col.push(v);
+        for (const v of o.uv) this.uv.push(v);
+    }
+    // 握拳：四指沿握桿方向排開並包住桿子，拇指壓在外側。axis 是桿子方向，out 是指節朝外的方向
+    fist(c, axis, out, k = 1) {
+        const Y = v3(...axis).normalize(), Z = v3(...out), X = v3();
+        Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z);
+        const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)), C = v3(...c);
+        const blob = (x, y, z, rx, ry, rz) => this.add(new THREE.SphereGeometry(1, 10, 7), FIG.skin,
+            new THREE.Matrix4().compose(v3(x, y, z).multiplyScalar(k).applyQuaternion(q).add(C), q, v3(rx, ry, rz).multiplyScalar(k)));
+        blob(0, 0, -0.0035, 0.0088, 0.0105, 0.0065);
+        for (let i = 0; i < 4; i++) blob(0.0008, (i - 1.5) * 0.0050, 0.0040, 0.0082 - Math.abs(i - 1.4) * 0.0006, 0.0028, 0.0046);
+        blob(-0.0062, 0.0066, 0.0035, 0.0036, 0.0062, 0.0036);
+    }
     geometry() {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
         g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
         g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
         return g;
     }
 }
 
 // 寬袖：起點到袖口，袖口往下垂；最後兩圈收進袖內形成深色開口
+function smoothRings(pts, sub) {
+    const out = [], n = pts.length, cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < sub; j++) {
+        const q = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(n - 1, i + 2)]], t = j / sub, r = {};
+        r.c = [0, 1, 2].map(k => cr(...q.map(o => o.c[k]), t));
+        for (const k of ['a', 'b', 'f', 's']) r[k] = cr(...q.map(o => o[k] || 0), t);
+        out.push(r);
+    }
+    return [...out, pts[n - 1]];
+}
 function addSleeve(P, hex, pts, seg, startV) {
+    if (seg >= 14) pts = smoothRings(pts, 2);
     const last = pts[pts.length - 1], prev = pts[pts.length - 2];
     const inner = last.c.map((x, i) => x + (prev.c[i] - x) * 0.35);
     P.loft(hex, [...pts, { ...last, c: inner, a: last.a * 0.72, b: last.b * 0.78, k: 0.45, f: 0 }, { ...last, c: inner, a: 0, b: 0, k: 0.3, f: 0 }], seg, 5, true, startV);
@@ -2611,19 +2662,19 @@ function addSleeve(P, hex, pts, seg, startV) {
 // kind：'plaque' 雙手執長柄牌；'strike' 一手叉腰、另一手另外做成可動的手臂
 function buildWoodenFigure(robeHex, kind, hi) {
     const P = new PaintedShape(), S = hi ? 0.9 : 0.3, seg = Math.round(40 * S), Y = 0.016;
-    const st = kind === 'strike', fat = st ? 1.12 : 1;
+    const st = kind === 'strike', fat = st ? 1.06 : 1;
     const y = v => v + Y;
 
-    P.box(FIG.base, [0, 0.008, 0.006], [hi ? 0.118 : 0.104, 0.016, 0.1]);
-    [-1, 1].forEach(s => P.ball(FIG.black, [s * 0.022, y(0.009), 0.05], [0.013, 0.010, 0.022], [0, s * 0.18, 0], hi ? 10 : 6));
+    P.box(FIG.base, [hi ? 0.006 : 0, 0.008, 0.014], [hi ? 0.142 : 0.108, 0.016, 0.118]);
+    [-1, 1].forEach(s => P.ball(FIG.black, [s * 0.023, y(0.009), 0.056], [0.0125, 0.0095, 0.022], [0, s * 0.18, 0], hi ? 10 : 6));
 
     // 長袍：下襬有褶、腰部收起、胸口微挺
     P.loft(robeHex, [
         { c: [0, y(0.006), 0], a: 0, b: 0, k: 0.5 },
-        { c: [0, y(0.006), 0.002], a: 0.054 * fat, b: 0.046, f: 0.075 },
-        { c: [0, y(0.014), 0.002], a: 0.058 * fat, b: 0.049, f: 0.075 },
-        { c: [0, y(0.070), 0.002], a: 0.053 * fat, b: 0.045, f: 0.055, p: 0.3 },
-        { c: [0, y(0.130), 0.003], a: 0.050 * fat, b: 0.043 * fat, f: 0.035, p: 0.5 },
+        { c: [0, y(0.006), 0.002], a: 0.063 * fat, b: 0.053, f: 0.085 },
+        { c: [0, y(0.014), 0.002], a: 0.065 * fat, b: 0.055, f: 0.085 },
+        { c: [0, y(0.070), 0.002], a: 0.057 * fat, b: 0.049, f: 0.065, p: 0.3 },
+        { c: [0, y(0.130), 0.003], a: 0.051 * fat, b: 0.045 * fat, f: 0.040, p: 0.5 },
         { c: [0, y(0.180), 0.005], a: 0.050 * fat, b: 0.044 * fat, f: 0.015 },
         { c: [0, y(0.215), 0.006], a: 0.051 * fat, b: 0.044 * fat, f: 0.008 },
         { c: [0, y(0.255), 0.004], a: 0.053 * fat, b: 0.041 * fat },
@@ -2635,12 +2686,12 @@ function buildWoodenFigure(robeHex, kind, hi) {
 
     // 黑色圓領與白色內領
     P.loft(FIG.black, [
-        { c: [0, y(0.297), 0.000], a: 0.047 * (st ? 1.1 : 0.86), b: 0.0335 },
-        { c: [0, y(0.309), 0.001], a: 0.043 * (st ? 1.1 : 0.86), b: 0.0325 },
-        { c: [0, y(0.321), 0.002], a: 0.029, b: 0.026 },
-        { c: [0, y(0.328), 0.002], a: 0.020, b: 0.020 }
-    ], Math.round(24 * S));
-    P.loft(FIG.white, [{ c: [0, y(0.324), 0.002], a: 0.0215, b: 0.0215 }, { c: [0, y(0.331), 0.002], a: 0.017, b: 0.017 }], Math.round(18 * S));
+        { c: [0, y(0.3105), 0.001], a: 0.0385 * fat, b: 0.0285 },
+        { c: [0, y(0.3135), 0.001], a: 0.0385 * fat, b: 0.0300 },
+        { c: [0, y(0.3200), 0.001], a: 0.0275, b: 0.0250 },
+        { c: [0, y(0.3265), 0.001], a: 0.0205, b: 0.0200 }
+    ], Math.round(26 * S));
+    P.loft(FIG.white, [{ c: [0, y(0.323), 0.001], a: 0.0212, b: 0.0208 }, { c: [0, y(0.3305), 0.001], a: 0.0172, b: 0.0172 }], Math.round(18 * S));
 
     // 金腰帶、綠色帶飾
     const bz = 0.006 + 0.047 * fat;
@@ -2650,63 +2701,106 @@ function buildWoodenFigure(robeHex, kind, hi) {
         { c: [0, y(0.205), 0.006], a: 0.0535 * fat, b: 0.0475 * fat },
         { c: [0, y(0.207), 0.006], a: 0.050 * fat, b: 0.044 * fat, k: 0.7 }
     ], Math.round(28 * S));
-    if (hi) P.ball(FIG.gold, [0, y(0.198), bz], [0.016, 0.0115, 0.004], [0, 0, 0], hi ? 14 : 8);
-    P.ball(FIG.jade, [0, y(0.198), bz + 0.003], [0.0095, 0.0065, 0.003], [0, 0, 0], hi ? 12 : 6);
+    if (hi) for (let i = -3; i <= 3; i++) {
+        const t = i * 0.42, px = 0.0535 * fat * Math.sin(t), pz = 0.006 + 0.0475 * fat * Math.cos(t);
+        P.box(0x8a5c12, [px, y(0.198), pz], [0.0135, 0.0125, 0.0036], [0, t, 0]);
+        P.ball(i ? FIG.gold : FIG.jade, [px + Math.sin(t) * 0.0016, y(0.198), pz + Math.cos(t) * 0.0016], [0.0044, 0.0038, 0.0017], [0, t, 0], 8);
+    }
 
-    // 頭：下頦略窄
-    const head = new THREE.SphereGeometry(1, hi ? 24 : 12, hi ? 18 : 8), hp = head.attributes.position;
-    const HW = 0.0285, HH = 0.0365, HD = 0.031, HY = y(0.363), HZ = 0.003;
+    // 頭：正面把彩繪臉投影上去，鼻樑、眼窩、嘴唇做出起伏
+    P.loft(FIG.skin, [{ c: [0, y(0.316), 0.001], a: 0.0140, b: 0.0140 }, { c: [0, y(0.340), 0.002], a: 0.0140, b: 0.0145 }], hi ? 14 : 8);
+    const H = new PaintedShape(), q = hi ? 10 : 5;
+    // 頭骨輪廓：由下巴（-1）到頭頂（1），分別控制寬度、正面深度、後腦深度
+    const HW = 0.0248, HH = 0.0400, HF = 0.0290, HB = 0.0330, HY = 0.3665, HZ = 0.001;
+    const curve = (T, v) => { let k = 0; while (k < T.length - 2 && v > T[k + 1][0]) k++; const [a, b] = [T[k], T[k + 1]], t = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * t * t * (3 - 2 * t) * 0.5 + (b[1] - a[1]) * t * 0.5; };
+    const WT = [[-1, 0], [-0.97, 0.34], [-0.88, 0.53], [-0.70, 0.74], [-0.45, 0.90], [-0.15, 0.98], [0.10, 1], [0.45, 0.98], [0.75, 0.78], [0.93, 0.44], [1, 0]];
+    const FT = [[-1, 0.30], [-0.97, 0.74], [-0.86, 0.93], [-0.68, 0.95], [-0.45, 0.97], [0.02, 0.96], [0.25, 1], [0.50, 0.95], [0.75, 0.74], [0.93, 0.42], [1, 0]];
+    const BT = [[-1, 0], [-0.90, 0.12], [-0.70, 0.36], [-0.40, 0.66], [-0.05, 0.90], [0.30, 1], [0.60, 0.92], [0.80, 0.70], [0.93, 0.42], [1, 0]];
+    const bump = (v, c, w) => Math.exp(-(((v - c) / w) ** 2)), pw = v => Math.sign(v) * Math.pow(Math.abs(v), 0.88);
+    const surf = (ang, dy, out = 0) => { // 方位角（0＝正前方）、高度、往外長的厚度
+        const sx = pw(Math.sin(ang)), cz = pw(Math.cos(ang)), front = cz > 0;
+        const w = curve(WT, dy), x = sx * HW * w;
+        let z = cz * (front ? HF * curve(FT, dy) : HB * curve(BT, dy));
+        if (front) {
+            const u = x / HW, nose = dy > -0.43 ? Math.max(0, Math.min(1, (0.12 - dy) / 0.48)) : Math.max(0, 1 + (dy + 0.43) / 0.08);
+            z += cz * (0.0066 * nose * bump(u, 0, 0.17) - 0.0016 * (bump(u, 0.52, 0.22) + bump(u, -0.52, 0.22)) * bump(dy, 0.03, 0.11) + 0.0013 * bump(u, 0, 0.34) * bump(dy, -0.66, 0.08));
+        }
+        return [x + Math.sin(ang) * out, HY + dy * HH, HZ + z + Math.cos(ang) * out];
+    };
+    // 貼著頭皮的一片（頭髮、鬍鬚），中間厚、邊緣薄
+    const patch = (hex, a0, a1, lo, hi2, thick, nA, nS, streak) => {
+        const bp = [], bi = [], bs = [];
+        for (let i = 0; i <= nA; i++) for (let j = 0; j <= nS; j++) {
+            const a = a0 + (a1 - a0) * i / nA, t = j / nS, e = hi2(a) + (lo(a) - hi2(a)) * t;
+            const edge = Math.min(1, Math.min(t, 1 - t) * 4 + 0.12) * Math.min(1, Math.min(i, nA - i) / nA * 8 + 0.12);
+            bp.push(...surf(a, e, thick * edge + 0.0002)); bs.push(streak && i % 2 ? 1.6 : 0.9);
+            if (i < nA && j < nS) { const o = i * (nS + 1) + j; bi.push(o, o + 1, o + nS + 2, o, o + nS + 2, o + nS + 1); }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); g.setIndex(bi); g.computeVertexNormals();
+        H.add(g, hex, null, bs);
+    };
+    const head = new THREE.SphereGeometry(1, hi ? 44 : 16, hi ? 34 : 11), hp = head.attributes.position, huv = [];
     for (let i = 0; i < hp.count; i++) {
-        const b = hp.getY(i), jaw = b < 0 ? 1 - 0.2 * b * b : 1;
-        hp.setXYZ(i, hp.getX(i) * HW * jaw, b * HH + HY, hp.getZ(i) * HD * (b < 0 ? 1 - 0.08 * b * b : 1) + HZ);
+        const dx = hp.getX(i), dy = Math.max(-1, Math.min(1, hp.getY(i))), dz = hp.getZ(i), ang = Math.atan2(dx, dz), P0 = surf(ang, dy);
+        hp.setXYZ(i, ...P0);
+        const u = P0[0] / HW, back = Math.max(0, Math.min(1, -dz * 6)); // 後腦取額頭的素色，不會出現第二張臉
+        huv.push((st ? 0 : 0.5) + 0.5 * (0.5 + 0.37 * u), 1 - 0.5 * (Math.max(0.02, 0.965 - (dy + 1) / 1.79) * (1 - back) + 0.05 * back));
     }
     head.computeVertexNormals();
-    P.loft(FIG.skin, [{ c: [0, y(0.318), 0.001], a: 0.0145, b: 0.0145 }, { c: [0, y(0.340), 0.002], a: 0.0145, b: 0.015 }], 10);
-    P.add(head, FIG.skin);
-    const faceZ = (x, dy) => HZ + HD * Math.sqrt(Math.max(0, 1 - (x / HW) ** 2 - (dy / HH) ** 2));
-    const q = hi ? 10 : 5;
-    P.ball(FIG.skin, [0, HY - 0.003, HZ + HD + 0.0005], [0.0042, 0.0085, 0.0052], [-0.22, 0, 0], q);
-    if (hi) P.ball(FIG.lip, [0, HY - 0.0185, faceZ(0, 0.0185) + 0.0002], [0.0062, 0.0017, 0.0018], [0, 0, 0], q);
-    [-1, 1].forEach(s => {
-        if (hi) P.ball(FIG.skin, [s * 0.0285, HY - 0.002, HZ - 0.001], [0.0035, 0.0085, 0.0055], [0, 0, 0], q);
-        if (hi) P.ball(FIG.white, [s * 0.0115, HY + 0.0045, faceZ(0.0115, 0.0045) - 0.0006], [0.0058, 0.0027, 0.0018], [0, s * 0.35, s * 0.1], q);
-        P.ball(FIG.black, [s * 0.0112, HY + 0.0045, faceZ(0.0112, 0.0045) + 0.0006], hi ? [0.0024, 0.0025, 0.0012] : [0.0048, 0.0021, 0.0014], [0, s * 0.35, 0], q);
-        P.ball(FIG.black, [s * 0.0118, HY + 0.0118, faceZ(0.0118, 0.0118) + 0.0002], [0.0072, 0.0014, 0.0014], [0, s * 0.38, s * 0.16], q);
-        // 八字鬍
-        P.ball(FIG.black, [s * 0.0068, HY - 0.0142, faceZ(0.0068, 0.0142) + 0.0006], [0.0066, st ? 0.0019 : 0.0012, 0.0014], [0, s * 0.3, -s * 0.38], q);
-        if (st) P.ball(FIG.black, [s * 0.0225, HY - 0.013, HZ + 0.011], [0.0034, 0.0125, 0.006], [0.25, 0, s * 0.25], q);
+    H.add(head, 0xd8d0c8, null, null, huv);
+    // 頭髮：耳前留短鬢角，耳後往下到髮際
+    const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    patch(FIG.black, 1.22, Math.PI * 2 - 1.22, a => { const k = Math.min(a, Math.PI * 2 - a); return 0.30 - 0.26 * ease((k - 1.22) / 0.22) - 0.50 * ease((k - 1.55) / 0.35); }, () => 0.62, 0.0011, hi ? 44 : 12, hi ? 8 : 3, false);
+    if (hi) [-1, 1].forEach(s => {
+        H.ball(FIG.skin, [s * 0.0256, HY - 0.0035, HZ - 0.0045], [0.0022, 0.0084, 0.0044], [0.20, -s * 0.42, s * 0.10], 14);
+        H.ball(FIG.skinDark, [s * 0.0272, HY - 0.0025, HZ - 0.0035], [0.0010, 0.0050, 0.0022], [0.20, -s * 0.42, s * 0.10], 8);
     });
-    if (st) P.loft(FIG.black, [
-        { c: [0, HY - 0.0225, 0.0225], a: 0.0175, b: 0.0085 },
-        { c: [0, HY - 0.0310, 0.0265], a: 0.0190, b: 0.0095, f: 0.06 },
-        { c: [0, HY - 0.0450, 0.0325], a: 0.0135, b: 0.0070, f: 0.10 },
-        { c: [0, HY - 0.0600, 0.0370], a: 0.0060, b: 0.0035, f: 0.10 },
-        { c: [0, HY - 0.0680, 0.0385], a: 0, b: 0 }
-    ], hi ? 18 : 10, 6);
+    if (hi) [-1, 1].forEach(s => { // 八字鬍：兩撇
+        const m = [[0.05, -0.535], [0.17, -0.535], [0.30, -0.585], [0.40, -0.66], [0.45, -0.74]].map(([u, e]) => surf(s * Math.asin(u), e, 0.0004));
+        for (let i = 0; i < 4; i++) { const r = [0.0013, 0.0015, 0.0012, 0.0008, 0.0002].map(v => v * (st ? 1.25 : 0.7)); H.rod(FIG.black, m[i], m[i + 1], r[i], r[i + 1], 8); }
+    });
+    if (st) {
+        // 鬍鬚：包住下顎和下巴，再往下收成一束
+        patch(FIG.black, -1.25, 1.25, a => -0.985 + 0.72 * Math.pow(Math.abs(a) / 1.25, 4.5), a => -0.79 + 0.54 * Math.pow(Math.abs(a) / 1.25, 1.5), 0.0024, hi ? 36 : 14, hi ? 8 : 4, false);
+        H.loft(FIG.black, smoothRings([
+            { c: [0, HY - 0.0320, 0.0190], a: 0.0125, b: 0.0095 },
+            { c: [0, HY - 0.0410, 0.0235], a: 0.0130, b: 0.0095, f: 0.06 },
+            { c: [0, HY - 0.0540, 0.0300], a: 0.0100, b: 0.0068, f: 0.12 },
+            { c: [0, HY - 0.0660, 0.0350], a: 0.0055, b: 0.0040, f: 0.14 },
+            { c: [0, HY - 0.0700, 0.0362], a: 0.0002, b: 0.0002 }
+        ].reverse(), 2), 30, 7); // 由下往上放樣，面才會朝外
+    }
 
-    // 幞頭：圓頂前低後高，兩側圓葉形帽翅微微下垂
-    P.loft(FIG.black, [
-        { c: [0, y(0.376), 0.001], a: 0.0300, b: 0.0325 },
-        { c: [0, y(0.377), 0.001], a: 0.0322, b: 0.0350 },
-        { c: [0, y(0.388), 0.001], a: 0.0326, b: 0.0352 },
-        { c: [0, y(0.399), 0.000], a: 0.0305, b: 0.0325 },
-        { c: [0, y(0.406), -0.002], a: 0.0235, b: 0.0250 },
-        { c: [0, y(0.409), -0.004], a: 0, b: 0 }
-    ], Math.round(26 * S));
-    P.loft(FIG.black, [
-        { c: [0, y(0.398), -0.011], a: 0.0225, b: 0.0170 },
-        { c: [0, y(0.418), -0.012], a: 0.0238, b: 0.0175 },
-        { c: [0, y(0.428), -0.012], a: 0.0205, b: 0.0150 },
-        { c: [0, y(0.433), -0.012], a: 0.0110, b: 0.0085 },
-        { c: [0, y(0.434), -0.012], a: 0, b: 0 }
-    ], Math.round(22 * S));
-    if (hi) P.ball(FIG.gold, [0, y(0.389), 0.0355], [0.0062, 0.0052, 0.0020], [0, 0, 0], q);
-    P.ball(FIG.jade, [0, y(0.389), 0.0370], [0.0038, 0.0032, 0.0018], [0, 0, 0], q);
-    const wx = hi ? 0.0555 : 0.0465, wl = hi ? 0.0225 : 0.0170;
+    // 幞頭：前低後高，帽翅是從腦後伸出、往下垂的薄圓葉
+    const hs = hi ? 34 : 12, hr = r => hi ? smoothRings(r, 2) : r;
+    H.loft(FIG.black, hr([
+        { c: [0, 0.3800, -0.001], a: 0.0262, b: 0.0330 },
+        { c: [0, 0.3812, -0.001], a: 0.0280, b: 0.0350 },
+        { c: [0, 0.3940, -0.001], a: 0.0284, b: 0.0348 },
+        { c: [0, 0.4040, -0.002], a: 0.0268, b: 0.0318 },
+        { c: [0, 0.4110, -0.004], a: 0.0205, b: 0.0240 },
+        { c: [0, 0.4135, -0.005], a: 0.0004, b: 0.0004 }
+    ]), hs);
+    H.loft(FIG.black, hr([
+        { c: [0, 0.3920, -0.0190], a: 0.0245, b: 0.0160 },
+        { c: [0, 0.4110, -0.0205], a: 0.0236, b: 0.0145 },
+        { c: [0, 0.4260, -0.0215], a: 0.0215, b: 0.0120 },
+        { c: [0, 0.4345, -0.0215], a: 0.0155, b: 0.0085 },
+        { c: [0, 0.4375, -0.0215], a: 0.0004, b: 0.0004 }
+    ]), hs);
+    if (hi) {
+        H.loft(0x2a2830, [{ c: [0, 0.3802, -0.001], a: 0.0285, b: 0.0355 }, { c: [0, 0.3838, -0.001], a: 0.0287, b: 0.0357 }], 34);
+        H.ball(FIG.gold, [0, 0.3955, 0.0337], [0.0044, 0.0038, 0.0016], [-0.08, 0, 0], 12);
+        H.ball(FIG.jade, [0, 0.3955, 0.0348], [0.0023, 0.0020, 0.0012], [-0.08, 0, 0], 8);
+    }
+    const wx = hi ? 0.0475 : 0.0420, wl = hi ? 0.0205 : 0.0155;
     [-1, 1].forEach(s => {
-        P.rod(FIG.black, [s * 0.026, y(0.388), -0.012], [s * (wx - wl * 0.7), y(0.389), -0.013], 0.0028, 0.0028, 6);
-        P.ball(FIG.black, [s * wx, y(0.384), -0.013], [wl, 0.0108, 0.0032], [0, 0, -s * 0.24], hi ? 16 : 7);
+        H.rod(FIG.black, [s * 0.020, 0.3920, -0.022], [s * (wx - wl * 0.75), 0.3905, -0.024], 0.0024, 0.0024, 6);
+        H.ball(FIG.black, [s * wx, 0.3840, -0.025], [wl, 0.0092, 0.0020], [0, s * 0.18, -s * 0.36], hi ? 18 : 8);
     });
+    // 頭比身體略小，敲擊的木人微微轉向樂器
+    P.merge(H, new THREE.Matrix4().compose(v3(0, y(0.326) - 0.326 * 0.94, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, st ? 0.16 : 0, 0)), v3(0.94, 0.94, 0.94)));
 
     if (st) {
         // 不動的那隻手收在腰前
@@ -2715,10 +2809,10 @@ function buildWoodenFigure(robeHex, kind, hi) {
             { c: [-0.060, y(0.276), 0.002], a: 0.020, b: 0.022 },
             { c: [-0.073, y(0.246), 0.008], a: 0.021, b: 0.024, f: 0.04 },
             { c: [-0.071, y(0.222), 0.026], a: 0.020, b: 0.030, f: 0.06, s: -0.006 },
-            { c: [-0.054, y(0.214), 0.046], a: 0.016, b: 0.038, f: 0.07, s: -0.016 },
-            { c: [-0.040, y(0.214), 0.055], a: 0.013, b: 0.042, f: 0.07, s: -0.022 }
+            { c: [-0.054, y(0.214), 0.046], a: 0.016, b: 0.038, f: 0.035, s: -0.016 },
+            { c: [-0.040, y(0.214), 0.055], a: 0.013, b: 0.042, f: 0.035, s: -0.022 }
         ], Math.round(20 * S), [0, 0, 1]);
-        P.ball(FIG.skin, [-0.030, y(0.214), 0.060], [0.0110, 0.0090, 0.0080], [0, 0.6, 0], 10);
+        P.fist([-0.031, y(0.216), 0.061], [0.1, 1, 0.1], [0.75, 0, 0.7]);
     } else {
         // 雙手一上一下握住牌柄，牌子舉在身體左前方，不遮臉
         const px = 0.046, pz = 0.080, W = Math.round(18 * S);
@@ -2727,23 +2821,25 @@ function buildWoodenFigure(robeHex, kind, hi) {
             { c: [-0.056, y(0.274), 0.004], a: 0.018, b: 0.020 },
             { c: [-0.062, y(0.242), 0.018], a: 0.019, b: 0.023, f: 0.04 },
             { c: [-0.044, y(0.216), 0.046], a: 0.017, b: 0.029, f: 0.06, s: -0.006 },
-            { c: [-0.012, y(0.203), 0.066], a: 0.013, b: 0.036, f: 0.07, s: -0.016 },
-            { c: [0.016, y(0.200), 0.072], a: 0.011, b: 0.040, f: 0.07, s: -0.021 }
+            { c: [-0.012, y(0.203), 0.066], a: 0.013, b: 0.036, f: 0.035, s: -0.016 },
+            { c: [0.016, y(0.200), 0.072], a: 0.011, b: 0.040, f: 0.035, s: -0.021 }
         ], W, [0, 0, 1]);
         addSleeve(P, robeHex, [
             { c: [0.038, y(0.292), 0], a: 0.013, b: 0.015 },
             { c: [0.058, y(0.270), 0.004], a: 0.018, b: 0.020 },
             { c: [0.066, y(0.234), 0.016], a: 0.019, b: 0.023, f: 0.04 },
             { c: [0.064, y(0.200), 0.040], a: 0.017, b: 0.027, f: 0.06, s: -0.005 },
-            { c: [0.054, y(0.182), 0.062], a: 0.013, b: 0.032, f: 0.07, s: -0.012 }
+            { c: [0.054, y(0.182), 0.062], a: 0.013, b: 0.032, f: 0.035, s: -0.012 }
         ], W, [0, 0, 1]);
-        P.rod(FIG.wood, [px, y(0.004), pz], [px, y(0.24), pz], 0.0034, 0.0034, 8);
-        P.ball(FIG.skin, [px - 0.007, y(0.199), pz], [0.0105, 0.0085, 0.0085], [0, 0, 0], q);
-        P.ball(FIG.skin, [px + 0.005, y(0.178), pz], [0.0100, 0.0085, 0.0085], [0, 0, 0], q);
+        P.rod(FIG.wood, [px, y(0.004), pz], [px, y(0.24), pz], 0.0046, 0.0046, 8);
+        if (hi) {
+            P.fist([px - 0.001, y(0.201), pz], [0, 1, 0], [0.25, 0, 1], 0.95);
+            P.fist([px + 0.001, y(0.178), pz], [0, 1, 0], [-0.25, 0, 1], 0.95);
+        } else P.ball(FIG.skin, [px, y(0.190), pz], [0.0095, 0.0190, 0.0085], [0, 0, 0], q);
         // 腰間流蘇
         P.rod(FIG.tassel, [-0.033, y(0.192), 0.043], [-0.035, y(0.150), 0.049], 0.0014, 0.0014, 5);
         P.ball(FIG.jade, [-0.035, y(0.150), 0.050], [0.0042, 0.0042, 0.0042], [0, 0, 0], q);
-        P.rod(FIG.tassel, [-0.035, y(0.147), 0.050], [-0.036, y(0.116), 0.052], 0.0040, 0.0062, 8);
+        P.rod(FIG.tassel, [-0.036, y(0.120), 0.054], [-0.035, y(0.147), 0.051], 0.0044, 0.0028, 8);
     }
     return P.geometry();
 }
@@ -2751,14 +2847,15 @@ function buildWoodenFigure(robeHex, kind, hi) {
 // 敲擊的手臂：原點在肩膀，手往 +X 伸；手上的東西依原書：左執鈴竿、中執椎、右執撞竿
 function buildStrikeArm(robeHex, type) {
     const P = new PaintedShape();
+    P.ball(robeHex, [-0.006, -0.004, -0.002], [0.021, 0.0200, 0.0215], [0, 0, 0], 16); // 肩頭，蓋住手臂和身體的接縫
     addSleeve(P, robeHex, [
         { c: [-0.012, 0, -0.002], a: 0.014, b: 0.015 },
         { c: [0.012, 0.001, 0.006], a: 0.018, b: 0.020 },
         { c: [0.034, -0.003, 0.014], a: 0.018, b: 0.027, f: 0.05, s: -0.007 },
-        { c: [0.054, -0.004, 0.021], a: 0.016, b: 0.036, f: 0.07, s: -0.018 },
-        { c: [0.068, -0.003, 0.025], a: 0.014, b: 0.042, f: 0.07, s: -0.026 }
+        { c: [0.054, -0.004, 0.021], a: 0.016, b: 0.036, f: 0.035, s: -0.018 },
+        { c: [0.068, -0.003, 0.025], a: 0.014, b: 0.042, f: 0.035, s: -0.026 }
     ], 20, [0, 1, 0]);
-    P.ball(FIG.skin, [0.078, -0.002, 0.027], [0.0115, 0.0092, 0.0092], [0, 0, 0], 12);
+    P.fist([0.077, 0.001, 0.031], type === 'gong' ? [0.75, 0.6, 0.15] : [1, 0, -0.1], [0, 0.35, 1]);
     if (type === 'drum') {
         P.rod(FIG.wood, [0.070, 0.004, 0.030], [0.138, -0.004, 0.036], 0.0036, 0.0032);
         P.ball(0xe6d3ae, [0.141, -0.004, 0.036], [0.0105, 0.0095, 0.0095], [0, 0, 0], 12);
@@ -2788,9 +2885,9 @@ function buildInstrument(type) {
             }
         });
         // 木架
-        [-1, 1].forEach(sx => [-1, 1].forEach(sz => P.rod(FIG.wood, [sx * 0.045, -0.262, sz * 0.062], [sx * 0.045, -0.045, sz * 0.074], 0.0062)));
-        [-1, 1].forEach(sx => P.box(FIG.wood, [sx * 0.045, -0.100, 0], [0.012, 0.014, 0.150]));
-        [-1, 1].forEach(sz => P.box(FIG.wood, [0, -0.215, sz * 0.064], [0.095, 0.011, 0.010]));
+        [-1, 1].forEach(sx => [-1, 1].forEach(sz => P.rod(FIG.wood, [sx * 0.045, -0.262, sz * 0.062], [sx * 0.045, -0.045, sz * 0.074], 0.0088)));
+        [-1, 1].forEach(sx => P.box(FIG.wood, [sx * 0.045, -0.100, 0], [0.015, 0.018, 0.150]));
+        [-1, 1].forEach(sz => P.box(FIG.wood, [0, -0.225, sz * 0.064], [0.100, 0.015, 0.013]));
     } else if (type === 'gong') {
         P.add(new THREE.LatheGeometry([[0, 0.004], [0.018, 0.010], [0.024, 0.004], [0.056, 0.003], [0.064, -0.002], [0.066, -0.012], [0.062, -0.012], [0.058, -0.004], [0, -0.003]].map(p => new THREE.Vector2(p[0], p[1])), 36), 0xb98a32, new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, -0.075, 0));
         [-1, 1].forEach(s => P.rod(FIG.wood, [s * 0.034, -0.022, -0.004], [s * 0.016, 0.03, -0.004], 0.0022));
@@ -3303,7 +3400,7 @@ function updateMasterSimulation(dt) {
         if (strikeTimers[k] > 0) strikeTimers[k] = Math.max(0, strikeTimers[k] - dt * 2.4);
     });
     const hit = k => Math.sin(strikeTimers[k] * Math.PI);
-    f1DrumArm.rotation.z = 0.42 * (1 - hit('drum'));              // 椎平時舉著，擊鼓時落下
+    f1DrumArm.rotation.z = 0.42 - 0.54 * hit('drum');             // 椎平時舉著，擊鼓時落下
     const shake = Math.sin(strikeTimers.handbell * Math.PI * 4);
     f1HandbellArm.rotation.z = shake * 0.12;                      // 推拉鈴竿
     strikeInst.handbell.rotation.z = shake * 0.42;
