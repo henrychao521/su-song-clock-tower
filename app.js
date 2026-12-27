@@ -389,6 +389,7 @@ let waterDropPoints, splashPoints;
 let horizDriveShaft, tianZhuRotor, midBranchShaft, upperSlantShaft;
 let pagodaCentralRotor;
 let f1HandbellArm, f1DrumArm, f1BellArm;
+const strikeInst = {};         // 會擺動的鐘與鈴
 const soundWaveRings = [];
 
 let globeRotor, sanChenRotor, siYouRotor, sightTubePivot, skyDomeRotor;
@@ -521,7 +522,7 @@ function genPlaqueAtlasTexture() {
     c.width = 512 * 2; c.height = 768 * 2;
     const ctx = c.getContext('2d');
     ctx.scale(2, 2);
-    ctx.fillStyle = '#ebd082';
+    ctx.fillStyle = '#a9693c';
     ctx.fillRect(0, 0, 512, 768);
 
     const cw = 512 / PLAQUE_COLS, ch = 768 / PLAQUE_ROWS;
@@ -535,32 +536,26 @@ function genPlaqueAtlasTexture() {
         const col = i % PLAQUE_COLS, row = Math.floor(i / PLAQUE_COLS);
         const x = col * cw, y = row * ch;
 
-        ctx.fillStyle = '#f2d685';
-        ctx.fillRect(x + 3, y + 3, cw - 6, ch - 6);
-
-        // 朱紅梯形牌頭
-        ctx.fillStyle = (i < 24 && i % 2 === 0) ? '#255e45' : '#b33122';
-        ctx.beginPath();
-        ctx.moveTo(x + 8, y + 5);
-        ctx.lineTo(x + cw - 8, y + 5);
-        ctx.lineTo(x + cw - 4, y + 26);
-        ctx.lineTo(x + 4, y + 26);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.strokeStyle = '#6e471b';
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(x + 5, y + 27, cw - 10, ch - 33);
+        // 原木牌面：直向木紋、深色邊框
+        ctx.fillStyle = '#c07a48';
+        ctx.fillRect(x, y, cw, ch);
+        for (let g = 0; g < 9; g++) {
+            ctx.fillStyle = g % 2 ? 'rgba(90,45,18,.16)' : 'rgba(240,185,130,.18)';
+            ctx.fillRect(x + ((g * 37 + i * 11) % 60), y, 1 + (g % 3), ch);
+        }
+        ctx.strokeStyle = '#7a4522';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x + 4, y + 4, cw - 8, ch - 8);
 
         const chars = texts[i].split('');
-        ctx.fillStyle = '#18120c';
+        ctx.fillStyle = '#1a0f08';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const fs = chars.length <= 2 ? 24 : 19;
+        const fs = chars.length <= 2 ? 40 : 33;
         ctx.font = `bold ${fs}px "Songti TC", "Noto Serif TC", serif`;
-        const availH = ch - 36;
+        const availH = ch - 22;
         chars.forEach((chStr, ci) => {
-            ctx.fillText(chStr, x + cw * 0.5, y + 32 + (availH / chars.length) * (ci + 0.5));
+            ctx.fillText(chStr, x + cw * 0.5, y + 11 + (availH / chars.length) * (ci + 0.5));
         });
     }
     return new THREE.CanvasTexture(c);
@@ -672,6 +667,7 @@ function initMaterials() {
     MAT.baseBronze = new THREE.MeshStandardMaterial({ color: 0x7a6238, roughness: 0.62, metalness: 0.45 });
     MAT.collar = new THREE.MeshStandardMaterial({ color: 0xf0e6d2, roughness: 0.7 });
     MAT.roofRidge = new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.55, metalness: 0.12 });
+    MAT.figurePaint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0.04 });
     MAT.robeRed = new THREE.MeshStandardMaterial({ color: 0xb83b2b, roughness: 0.54, metalness: 0.05 });
     MAT.robePurple = new THREE.MeshStandardMaterial({ color: 0x6b3f86, roughness: 0.54, metalness: 0.05 });
     MAT.futouBlack = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.48, metalness: 0.10 });
@@ -1391,13 +1387,8 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
         plaqueGeos.push(g);
     }
 
-    // 共用木人幾何模板（大幅降低記憶體與頂點開銷）
-    const robeGeo = new THREE.CylinderGeometry(0.048, 0.068, 0.34, 16);
-    const sleeveGeo = new THREE.BoxGeometry(0.145, 0.09, 0.07);
-    const headGeo = new THREE.SphereGeometry(0.040, 14, 10);
-    const capGeo = new THREE.BoxGeometry(0.13, 0.026, 0.042);
-
     // 五層環形木輪廊道 + V 字叉手斜撐 + 彩繪司辰木人陣
+    const figureSets = {};
     const tierCounts = [39, 0, 96, 24, 0]; // 由下往上：五層更籌、四層金鉦、三層報刻、二層初正、一層另設
     PAGODA_LEVELS_Y.forEach((fy, idx) => {
         const r = idx === 2 ? PAGODA_WHEEL_R + 0.05 : PAGODA_WHEEL_R - 0.03;
@@ -1441,9 +1432,9 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
             fig.rotation.y = ang;
 
             // 服色與牌面照《新儀象法要》卷下：時初緋、時正紫、報刻綠；更初緋、餘籌綠
-            let rMat = MAT.robeGreen, pIdx = 0;
+            let robe = 'green', pIdx = 0;
             if (idx === 3) {
-                rMat = m % 2 === 0 ? MAT.robePurple : MAT.robeRed;
+                robe = m % 2 === 0 ? 'purple' : 'red';
                 pIdx = m;
             } else if (idx === 2) {
                 pIdx = 24 + (Math.floor(m / 4) % 2 === 0 ? 4 : 0) + (m % 4);
@@ -1451,75 +1442,79 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
             } else {
                 const geng = m >= 2 && m < 27;
                 pIdx = m === 0 ? 37 : m === 1 ? 38 : geng ? 32 + Math.floor((m - 2) / 5) : m < 37 ? 39 : m === 37 ? 40 : 41;
-                if (m === 0 || m === 38 || (geng && (m - 2) % 5 === 0)) rMat = MAT.robeRed;
+                if (m === 0 || m === 38 || (geng && (m - 2) % 5 === 0)) robe = 'red';
             }
-
-            fig.add(makeOfficial(rMat, { belt: MAT.futouBlack, collar: MAT.collar, skin: MAT.skinWood, hat: MAT.futouBlack }));
+            fig.updateMatrix();
+            // 第二層人少又常拍近景，用細緻版；其餘兩層用簡化版
+            const key = robe + (idx === 3 ? '1' : '0');
+            (figureSets[key] = figureSets[key] || []).push(fig.matrix.clone());
 
             const plq = new THREE.Mesh(plaqueGeos[pIdx], MAT.plaqueAtlas);
-            plq.position.set(0, 0.27, 0.085);
-
+            plq.scale.setScalar(0.7);
+            plq.position.set(0.049, 0.291, 0.086);
             fig.add(plq);
             pagodaCentralRotor.add(fig);
         }
     });
 
-    // 頂層（F1, Y=4.48）正前方三門擊樂司辰（左紅擊木鼓、中綠鳴金鉦、右綠撞銅鐘）與音波光環
+    Object.keys(figureSets).forEach(key => {
+        const list = figureSets[key], hi = key.endsWith('1');
+        const mesh = new THREE.InstancedMesh(buildWoodenFigure(FIG[key.slice(0, -1)], 'plaque', hi), MAT.figurePaint, list.length);
+        list.forEach((m, i) => mesh.setMatrixAt(i, m));
+        mesh.frustumCulled = false;
+        mesh.castShadow = hi;
+        mesh.receiveShadow = true;
+        pagodaCentralRotor.add(mesh);
+    });
+
+    // 頂層（F1, Y=4.48）三門：左搖鈴、中擊鼓、右扣鐘
     const topStage = new THREE.Group();
     topStage.position.set(0, PAGODA_LEVELS_Y[4] + 0.05, 2.79);
     groups.pagodaFacade.add(topStage);
 
-    function makeStriker(xOff, rMat, type, parent = topStage) {
+    function makeStriker(xOff, robe, type, parent = topStage) {
         const u = new THREE.Group();
         u.position.x = xOff;
         parent.add(u);
+        const part = (geo, x, y, z) => {
+            const mesh = new THREE.Mesh(geo, MAT.figurePaint);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = mesh.receiveShadow = true;
+            u.add(mesh);
+            return mesh;
+        };
+        part(buildWoodenFigure(FIG[robe], 'strike', true), -0.08, 0, 0);
+        const arm = part(buildStrikeArm(FIG[robe], type), -0.035, 0.302, 0.004);
 
-        const body = makeOfficial(rMat, { belt: MAT.futouBlack, collar: MAT.collar, skin: MAT.skinWood, hat: MAT.futouBlack });
-        body.position.x = -0.08;
-        u.add(body);
-
-        const arm = new THREE.Group();
-        arm.position.set(-0.02, 0.28, 0.03);
-        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.012, 0.18, 6), MAT.gildedGold);
-        stick.rotation.z = -Math.PI / 2.5;
-        stick.position.set(0.11, 0.02, 0.03);
-        arm.add(stick);
-        u.add(arm);
-
-        let inst;
-        if (type === 'drum') {
-            inst = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.11, 12), MAT.robeRed);
-            inst.rotation.x = Math.PI / 2;
-        } else if (type === 'gong') {
-            inst = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.02, 16), MAT.gildedGold);
-            inst.rotation.x = Math.PI / 2;
-        } else {
-            const k = type === 'handbell' ? 0.55 : 1;
-            inst = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * k, 0.08 * k, 0.15 * k, 14), MAT.agedBronze);
+        const inst = part(buildInstrument(type), ...{ drum: [0.170, 0.268, -0.034], bell: [0.172, 0.398, -0.012], handbell: [0.128, 0.398, -0.006], gong: [0.120, 0.440, 0.010] }[type]);
+        if (type === 'drum') inst.rotation.y = 0.62; // 鼓面轉向木人和觀眾
+        else strikeInst[type] = inst;
+        if (type === 'bell' || type === 'handbell') { // 從橫梁伸出的吊架
+            const hook = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.020, 0.105), MAT.timberDark);
+            hook.position.set(inst.position.x, 0.408, -0.055);
+            u.add(hook);
         }
-        inst.position.set(0.14, 0.28, 0.04);
-        u.add(inst);
 
         const wave = new THREE.Mesh(
-            new THREE.RingGeometry(0.07, 0.11, 24),
+            new THREE.RingGeometry(0.075, 0.083, 56),
             new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0, side: THREE.DoubleSide })
         );
-        wave.position.set(0.14, 0.28, 0.12);
+        wave.position.set(0.15, 0.30, 0.11);
         u.add(wave);
         soundWaveRings.push({ mesh: wave, timer: 0 });
 
         return arm;
     }
     // 人站在塔前（+Z）看，左門是 -X
-    f1HandbellArm = makeStriker(-0.50, MAT.robeRed, 'handbell');
-    f1DrumArm = makeStriker(0.0, MAT.robeGreen, 'drum');
-    f1BellArm = makeStriker(0.50, MAT.robePurple, 'bell');
+    f1HandbellArm = makeStriker(-0.50, 'red', 'handbell');
+    f1DrumArm = makeStriker(0.0, 'green', 'drum');
+    f1BellArm = makeStriker(0.50, 'purple', 'bell');
 
     // 第四層：夜漏擊金鉦的木人（僅呈現外觀）
     const gongStage = new THREE.Group();
     gongStage.position.set(0, PAGODA_LEVELS_Y[1] + 0.06, PAGODA_WHEEL_R + 0.15);
     groups.pagodaWheels.add(gongStage);
-    makeStriker(0, MAT.robeGreen, 'gong', gongStage);
+    makeStriker(0, 'red', 'gong', gongStage);
 
     // 正面五層宋式斗拱重簷飛簷木閣門樓（位於 Z = FACADE_Z = +2.50，支援向前爆炸滑出）
     PAGODA_LEVELS_Y.forEach((fy, idx) => {
@@ -2523,215 +2518,294 @@ function makeDougong(mats) {
   return group;
 }
 
-'use strict';
+// -------------------------------------------------------------------------
+// 報時木人：造型參考國立自然科學博物館 1:1 復原品，服色與執物依《新儀象法要》卷下
+// 所有零件用頂點顏色上彩，合成一個網格；同款木人以 InstancedMesh 共用
+// -------------------------------------------------------------------------
+const FIG = {
+    red: 0x5e1d1c, purple: 0x33285f, green: 0x124a30, skin: 0xc99a72, black: 0x121115, gold: 0xb87f1a,
+    jade: 0x1f7a50, lip: 0x8a3328, base: 0xa87a1c, wood: 0x84502a, tassel: 0xe9b7bd, white: 0xe6dcc8
+};
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
-var _officialGeos = null;
-
-function _getOfficialGeos() {
-  if (_officialGeos) return _officialGeos;
-
-  // 1. 及地圓領長袍 (LatheGeometry: 14 segments × 4 intervals = 112 tris)
-  var robePts = [
-    new THREE.Vector2(0.060, 0.005),
-    new THREE.Vector2(0.050, 0.065),
-    new THREE.Vector2(0.039, 0.210),
-    new THREE.Vector2(0.048, 0.292),
-    new THREE.Vector2(0.021, 0.312)
-  ];
-  var robe = new THREE.LatheGeometry(robePts, 14);
-  robe.scale(1.0, 1.0, 0.78);
-
-  // 2. 腰帶 (CylinderGeometry: 12 segments open-ended = 24 tris)
-  var belt = new THREE.CylinderGeometry(0.0402, 0.0422, 0.016, 12, 1, true);
-  belt.scale(1.0, 1.0, 0.80);
-
-  // 3. 領口白邊 (LatheGeometry: 12 segments × 2 intervals = 48 tris)
-  var collarPts = [
-    new THREE.Vector2(0.016, -0.0045),
-    new THREE.Vector2(0.026, 0.000),
-    new THREE.Vector2(0.016, 0.0045)
-  ];
-  var collar = new THREE.LatheGeometry(collarPts, 12);
-  collar.scale(1.0, 1.0, 0.88);
-
-  // 4. 頸部 (CylinderGeometry: 6 segments open-ended = 12 tris)
-  var neck = new THREE.CylinderGeometry(0.014, 0.0155, 0.024, 6, 1, true);
-
-  // 5. 寬袖 (ExtrudeGeometry: 6-pt shape, 1 bevel segment = 44 tris × 2 = 88 tris)
-  var sleeveShape = new THREE.Shape();
-  sleeveShape.moveTo(-0.014, 0.292);
-  sleeveShape.lineTo(0.016, 0.288);
-  sleeveShape.lineTo(0.068, 0.178);
-  sleeveShape.lineTo(0.068, 0.150);
-  sleeveShape.lineTo(0.026, 0.125);
-  sleeveShape.lineTo(-0.016, 0.205);
-  sleeveShape.closePath();
-
-  var sleeve = new THREE.ExtrudeGeometry(sleeveShape, {
-    depth: 0.020,
-    bevelEnabled: true,
-    bevelThickness: 0.005,
-    bevelSize: 0.005,
-    bevelSegments: 1,
-    curveSegments: 1,
-    steps: 1
-  });
-  sleeve.translate(0, 0, -0.010);
-  sleeve.rotateY(-Math.PI / 2);
-
-  // 6. 雙手 (SphereGeometry: 6×4 = 36 tris × 2 = 72 tris)
-  var hand = new THREE.SphereGeometry(0.010, 6, 4);
-  hand.scale(0.85, 0.90, 1.15);
-
-  // 7. 頭 (略呈蛋形 LatheGeometry: 12 segments × 4 intervals = 96 tris)
-  var headPts = [
-    new THREE.Vector2(0.0, -0.039),
-    new THREE.Vector2(0.021, -0.027),
-    new THREE.Vector2(0.031, -0.005),
-    new THREE.Vector2(0.029, 0.017),
-    new THREE.Vector2(0.022, 0.030)
-  ];
-  var head = new THREE.LatheGeometry(headPts, 12);
-  head.scale(0.96, 1.0, 1.04);
-
-  // 8. 鼻 (CylinderGeometry: 5 segments closed = 20 tris)
-  var nose = new THREE.CylinderGeometry(0.0018, 0.0040, 0.011, 5, 1);
-
-  // 9. 眼點 (CylinderGeometry: 6 segments closed = 24 tris × 2 = 48 tris)
-  var eye = new THREE.CylinderGeometry(0.0035, 0.0035, 0.0035, 6, 1);
-  eye.rotateX(Math.PI / 2);
-
-  // 10. 黑色幞頭前低層 (CylinderGeometry: 12 segments closed = 48 tris)
-  var hatLower = new THREE.CylinderGeometry(0.0285, 0.0315, 0.030, 12, 1);
-  hatLower.scale(1.0, 1.0, 1.06);
-
-  // 11. 黑色幞頭後高層 (CylinderGeometry: 10 segments closed = 40 tris)
-  var hatUpper = new THREE.CylinderGeometry(0.021, 0.0245, 0.036, 10, 1);
-  hatUpper.scale(1.02, 1.0, 0.92);
-
-  // 12. 左右平直細長帽翅 (BoxGeometry: 12 tris × 2 = 24 tris)
-  var hatWing = new THREE.BoxGeometry(0.052, 0.0085, 0.0032);
-
-  // 13. 露出的黑靴尖 (CylinderGeometry: 6 segments closed = 24 tris × 2 = 48 tris)
-  var boot = new THREE.CylinderGeometry(0.0065, 0.0115, 0.032, 6, 1);
-  boot.rotateX(Math.PI / 2);
-  boot.scale(1.0, 0.72, 1.0);
-
-  _officialGeos = {
-    robe: robe,
-    belt: belt,
-    collar: collar,
-    neck: neck,
-    sleeve: sleeve,
-    hand: hand,
-    head: head,
-    nose: nose,
-    eye: eye,
-    hatLower: hatLower,
-    hatUpper: hatUpper,
-    hatWing: hatWing,
-    boot: boot
-  };
-  return _officialGeos;
+class PaintedShape {
+    constructor() { this.pos = []; this.nor = []; this.col = []; }
+    add(geo, hex, matrix, shade) {
+        const g = geo.index ? geo.toNonIndexed() : geo;
+        if (matrix) g.applyMatrix4(matrix);
+        const p = g.attributes.position, n = g.attributes.normal, c = new THREE.Color(hex);
+        for (let i = 0; i < p.count; i++) {
+            const s = shade ? shade[geo.index ? geo.index.array[i] : i] : 1;
+            this.pos.push(p.getX(i), p.getY(i), p.getZ(i));
+            this.nor.push(n.getX(i), n.getY(i), n.getZ(i));
+            this.col.push(c.r * s, c.g * s, c.b * s);
+        }
+        return this;
+    }
+    // 橢球：中心、三軸半徑、旋轉
+    ball(hex, c, r, rot = [0, 0, 0], seg = 10) {
+        const m = new THREE.Matrix4().compose(v3(...c), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), v3(...r));
+        return this.add(new THREE.SphereGeometry(1, seg, Math.max(5, Math.round(seg * 0.7))), hex, m);
+    }
+    box(hex, c, s, rot = [0, 0, 0]) {
+        const m = new THREE.Matrix4().compose(v3(...c), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), v3(1, 1, 1));
+        return this.add(new THREE.BoxGeometry(...s), hex, m);
+    }
+    // 兩點之間的圓桿
+    rod(hex, a, b, r0, r1 = r0, seg = 8) {
+        const A = v3(...a), B = v3(...b), d = B.clone().sub(A), len = d.length();
+        const m = new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), d.normalize()), v3(1, 1, 1));
+        return this.add(new THREE.CylinderGeometry(r1, r0, len, seg), hex, m);
+    }
+    // 沿一串截面放樣：每個截面有中心 c、左右半徑 a、前後半徑 b、衣褶深度 f
+    loft(hex, rings, seg, folds = 0, path = false, startV = null) {
+        const pos = [], idx = [], shade = [], n = rings.length;
+        let V = startV ? v3(...startV) : v3(0, 0, 1);
+        rings.forEach((r, i) => {
+            const C = v3(...r.c);
+            let U = v3(1, 0, 0);
+            if (path) {
+                const D = v3(...rings[Math.min(n - 1, i + 1)].c).sub(v3(...rings[Math.max(0, i - 1)].c)).normalize();
+                V = V.clone().addScaledVector(D, -V.dot(D)).normalize();
+                U = D.clone().cross(V);
+            }
+            for (let j = 0; j <= seg; j++) {
+                const t = Math.PI + (j / seg) * Math.PI * 2, w = (r.f || 0) * Math.cos(folds * t + (r.p || 0));
+                const q = C.clone().addScaledVector(U, r.a * Math.sin(t) * (1 + w)).addScaledVector(V, r.b * Math.cos(t) * (1 + w) + (r.s || 0));
+                pos.push(q.x, q.y, q.z);
+                shade.push((r.k || 1) * (1 + 2.6 * Math.min(0, w) + 0.8 * Math.max(0, w)));
+                if (i < n - 1 && j < seg) {
+                    const o = i * (seg + 1) + j, k = o + seg + 1;
+                    idx.push(o, o + 1, k + 1, o, k + 1, k);
+                }
+            }
+        });
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        // 接縫兩側法線取平均，背後才不會有一條線
+        const N = g.attributes.normal;
+        for (let i = 0; i < n; i++) {
+            const a = i * (seg + 1), b = a + seg, m = v3(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize();
+            N.setXYZ(a, m.x, m.y, m.z); N.setXYZ(b, m.x, m.y, m.z);
+        }
+        return this.add(g, hex, null, shade);
+    }
+    geometry() {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+        return g;
+    }
 }
 
-function makeOfficial(robeMat, mats) {
-  var geos = _getOfficialGeos();
-  var eyeMat = mats.eye || mats.hat;
-  var bootMat = mats.boot || mats.hat;
+// 寬袖：起點到袖口，袖口往下垂；最後兩圈收進袖內形成深色開口
+function addSleeve(P, hex, pts, seg, startV) {
+    const last = pts[pts.length - 1], prev = pts[pts.length - 2];
+    const inner = last.c.map((x, i) => x + (prev.c[i] - x) * 0.35);
+    P.loft(hex, [...pts, { ...last, c: inner, a: last.a * 0.72, b: last.b * 0.78, k: 0.45, f: 0 }, { ...last, c: inner, a: 0, b: 0, k: 0.3, f: 0 }], seg, 5, true, startV);
+}
 
-  var group = new THREE.Group();
+// kind：'plaque' 雙手執長柄牌；'strike' 一手叉腰、另一手另外做成可動的手臂
+function buildWoodenFigure(robeHex, kind, hi) {
+    const P = new PaintedShape(), S = hi ? 0.9 : 0.3, seg = Math.round(40 * S), Y = 0.016;
+    const st = kind === 'strike', fat = st ? 1.12 : 1;
+    const y = v => v + Y;
 
-  // 長袍與腰帶
-  var robeMesh = new THREE.Mesh(geos.robe, robeMat);
-  group.add(robeMesh);
+    P.box(FIG.base, [0, 0.008, 0.006], [hi ? 0.118 : 0.104, 0.016, 0.1]);
+    [-1, 1].forEach(s => P.ball(FIG.black, [s * 0.022, y(0.009), 0.05], [0.013, 0.010, 0.022], [0, s * 0.18, 0], hi ? 10 : 6));
 
-  var beltMesh = new THREE.Mesh(geos.belt, mats.belt);
-  beltMesh.position.set(0, 0.210, 0);
-  group.add(beltMesh);
+    // 長袍：下襬有褶、腰部收起、胸口微挺
+    P.loft(robeHex, [
+        { c: [0, y(0.006), 0], a: 0, b: 0, k: 0.5 },
+        { c: [0, y(0.006), 0.002], a: 0.054 * fat, b: 0.046, f: 0.075 },
+        { c: [0, y(0.014), 0.002], a: 0.058 * fat, b: 0.049, f: 0.075 },
+        { c: [0, y(0.070), 0.002], a: 0.053 * fat, b: 0.045, f: 0.055, p: 0.3 },
+        { c: [0, y(0.130), 0.003], a: 0.050 * fat, b: 0.043 * fat, f: 0.035, p: 0.5 },
+        { c: [0, y(0.180), 0.005], a: 0.050 * fat, b: 0.044 * fat, f: 0.015 },
+        { c: [0, y(0.215), 0.006], a: 0.051 * fat, b: 0.044 * fat, f: 0.008 },
+        { c: [0, y(0.255), 0.004], a: 0.053 * fat, b: 0.041 * fat },
+        { c: [0, y(0.285), 0], a: 0.054 * fat, b: 0.036 },
+        { c: [0, y(0.305), -0.001], a: 0.045 * fat, b: 0.030 },
+        { c: [0, y(0.318), 0], a: 0.028, b: 0.024 },
+        { c: [0, y(0.324), 0], a: 0.016, b: 0.016 }
+    ], seg, 9);
 
-  // 領口白邊與頸部
-  var collarMesh = new THREE.Mesh(geos.collar, mats.collar);
-  collarMesh.position.set(0, 0.311, 0.002);
-  collarMesh.rotation.x = 0.24;
-  group.add(collarMesh);
+    // 黑色圓領與白色內領
+    P.loft(FIG.black, [
+        { c: [0, y(0.297), 0.000], a: 0.047 * (st ? 1.1 : 0.86), b: 0.0335 },
+        { c: [0, y(0.309), 0.001], a: 0.043 * (st ? 1.1 : 0.86), b: 0.0325 },
+        { c: [0, y(0.321), 0.002], a: 0.029, b: 0.026 },
+        { c: [0, y(0.328), 0.002], a: 0.020, b: 0.020 }
+    ], Math.round(24 * S));
+    P.loft(FIG.white, [{ c: [0, y(0.324), 0.002], a: 0.0215, b: 0.0215 }, { c: [0, y(0.331), 0.002], a: 0.017, b: 0.017 }], Math.round(18 * S));
 
-  var neckMesh = new THREE.Mesh(geos.neck, mats.skin);
-  neckMesh.position.set(0, 0.320, 0.003);
-  group.add(neckMesh);
+    // 金腰帶、綠色帶飾
+    const bz = 0.006 + 0.047 * fat;
+    P.loft(FIG.gold, [
+        { c: [0, y(0.189), 0.006], a: 0.050 * fat, b: 0.044 * fat, k: 0.7 },
+        { c: [0, y(0.191), 0.006], a: 0.0535 * fat, b: 0.0475 * fat },
+        { c: [0, y(0.205), 0.006], a: 0.0535 * fat, b: 0.0475 * fat },
+        { c: [0, y(0.207), 0.006], a: 0.050 * fat, b: 0.044 * fat, k: 0.7 }
+    ], Math.round(28 * S));
+    if (hi) P.ball(FIG.gold, [0, y(0.198), bz], [0.016, 0.0115, 0.004], [0, 0, 0], hi ? 14 : 8);
+    P.ball(FIG.jade, [0, y(0.198), bz + 0.003], [0.0095, 0.0065, 0.003], [0, 0, 0], hi ? 12 : 6);
 
-  // 兩隻寬袖在胸前合攏捧牌（胸前 (0, 0.27, 0.085) 留空給 0.105×0.22×0.016 牌子）
-  var leftSleeve = new THREE.Mesh(geos.sleeve, robeMat);
-  leftSleeve.position.set(-0.058, 0, 0);
-  leftSleeve.rotation.y = 0.12;
-  group.add(leftSleeve);
+    // 頭：下頦略窄
+    const head = new THREE.SphereGeometry(1, hi ? 24 : 12, hi ? 18 : 8), hp = head.attributes.position;
+    const HW = 0.0285, HH = 0.0365, HD = 0.031, HY = y(0.363), HZ = 0.003;
+    for (let i = 0; i < hp.count; i++) {
+        const b = hp.getY(i), jaw = b < 0 ? 1 - 0.2 * b * b : 1;
+        hp.setXYZ(i, hp.getX(i) * HW * jaw, b * HH + HY, hp.getZ(i) * HD * (b < 0 ? 1 - 0.08 * b * b : 1) + HZ);
+    }
+    head.computeVertexNormals();
+    P.loft(FIG.skin, [{ c: [0, y(0.318), 0.001], a: 0.0145, b: 0.0145 }, { c: [0, y(0.340), 0.002], a: 0.0145, b: 0.015 }], 10);
+    P.add(head, FIG.skin);
+    const faceZ = (x, dy) => HZ + HD * Math.sqrt(Math.max(0, 1 - (x / HW) ** 2 - (dy / HH) ** 2));
+    const q = hi ? 10 : 5;
+    P.ball(FIG.skin, [0, HY - 0.003, HZ + HD + 0.0005], [0.0042, 0.0085, 0.0052], [-0.22, 0, 0], q);
+    if (hi) P.ball(FIG.lip, [0, HY - 0.0185, faceZ(0, 0.0185) + 0.0002], [0.0062, 0.0017, 0.0018], [0, 0, 0], q);
+    [-1, 1].forEach(s => {
+        if (hi) P.ball(FIG.skin, [s * 0.0285, HY - 0.002, HZ - 0.001], [0.0035, 0.0085, 0.0055], [0, 0, 0], q);
+        if (hi) P.ball(FIG.white, [s * 0.0115, HY + 0.0045, faceZ(0.0115, 0.0045) - 0.0006], [0.0058, 0.0027, 0.0018], [0, s * 0.35, s * 0.1], q);
+        P.ball(FIG.black, [s * 0.0112, HY + 0.0045, faceZ(0.0112, 0.0045) + 0.0006], hi ? [0.0024, 0.0025, 0.0012] : [0.0048, 0.0021, 0.0014], [0, s * 0.35, 0], q);
+        P.ball(FIG.black, [s * 0.0118, HY + 0.0118, faceZ(0.0118, 0.0118) + 0.0002], [0.0072, 0.0014, 0.0014], [0, s * 0.38, s * 0.16], q);
+        // 八字鬍
+        P.ball(FIG.black, [s * 0.0068, HY - 0.0142, faceZ(0.0068, 0.0142) + 0.0006], [0.0066, st ? 0.0019 : 0.0012, 0.0014], [0, s * 0.3, -s * 0.38], q);
+        if (st) P.ball(FIG.black, [s * 0.0225, HY - 0.013, HZ + 0.011], [0.0034, 0.0125, 0.006], [0.25, 0, s * 0.25], q);
+    });
+    if (st) P.loft(FIG.black, [
+        { c: [0, HY - 0.0225, 0.0225], a: 0.0175, b: 0.0085 },
+        { c: [0, HY - 0.0310, 0.0265], a: 0.0190, b: 0.0095, f: 0.06 },
+        { c: [0, HY - 0.0450, 0.0325], a: 0.0135, b: 0.0070, f: 0.10 },
+        { c: [0, HY - 0.0600, 0.0370], a: 0.0060, b: 0.0035, f: 0.10 },
+        { c: [0, HY - 0.0680, 0.0385], a: 0, b: 0 }
+    ], hi ? 18 : 10, 6);
 
-  var rightSleeve = new THREE.Mesh(geos.sleeve, robeMat);
-  rightSleeve.position.set(0.058, 0, 0);
-  rightSleeve.rotation.y = -0.12;
-  group.add(rightSleeve);
+    // 幞頭：圓頂前低後高，兩側圓葉形帽翅微微下垂
+    P.loft(FIG.black, [
+        { c: [0, y(0.376), 0.001], a: 0.0300, b: 0.0325 },
+        { c: [0, y(0.377), 0.001], a: 0.0322, b: 0.0350 },
+        { c: [0, y(0.388), 0.001], a: 0.0326, b: 0.0352 },
+        { c: [0, y(0.399), 0.000], a: 0.0305, b: 0.0325 },
+        { c: [0, y(0.406), -0.002], a: 0.0235, b: 0.0250 },
+        { c: [0, y(0.409), -0.004], a: 0, b: 0 }
+    ], Math.round(26 * S));
+    P.loft(FIG.black, [
+        { c: [0, y(0.398), -0.011], a: 0.0225, b: 0.0170 },
+        { c: [0, y(0.418), -0.012], a: 0.0238, b: 0.0175 },
+        { c: [0, y(0.428), -0.012], a: 0.0205, b: 0.0150 },
+        { c: [0, y(0.433), -0.012], a: 0.0110, b: 0.0085 },
+        { c: [0, y(0.434), -0.012], a: 0, b: 0 }
+    ], Math.round(22 * S));
+    if (hi) P.ball(FIG.gold, [0, y(0.389), 0.0355], [0.0062, 0.0052, 0.0020], [0, 0, 0], q);
+    P.ball(FIG.jade, [0, y(0.389), 0.0370], [0.0038, 0.0032, 0.0018], [0, 0, 0], q);
+    const wx = hi ? 0.0555 : 0.0465, wl = hi ? 0.0225 : 0.0170;
+    [-1, 1].forEach(s => {
+        P.rod(FIG.black, [s * 0.026, y(0.388), -0.012], [s * (wx - wl * 0.7), y(0.389), -0.013], 0.0028, 0.0028, 6);
+        P.ball(FIG.black, [s * wx, y(0.384), -0.013], [wl, 0.0108, 0.0032], [0, 0, -s * 0.24], hi ? 16 : 7);
+    });
 
-  // 雙手托在牌子下緣 y≈0.165 兩側
-  var leftHand = new THREE.Mesh(geos.hand, mats.skin);
-  leftHand.position.set(-0.058, 0.165, 0.085);
-  leftHand.rotation.y = 0.20;
-  group.add(leftHand);
+    if (st) {
+        // 不動的那隻手收在腰前
+        addSleeve(P, robeHex, [
+            { c: [-0.040, y(0.292), 0], a: 0.014, b: 0.016 },
+            { c: [-0.060, y(0.276), 0.002], a: 0.020, b: 0.022 },
+            { c: [-0.073, y(0.246), 0.008], a: 0.021, b: 0.024, f: 0.04 },
+            { c: [-0.071, y(0.222), 0.026], a: 0.020, b: 0.030, f: 0.06, s: -0.006 },
+            { c: [-0.054, y(0.214), 0.046], a: 0.016, b: 0.038, f: 0.07, s: -0.016 },
+            { c: [-0.040, y(0.214), 0.055], a: 0.013, b: 0.042, f: 0.07, s: -0.022 }
+        ], Math.round(20 * S), [0, 0, 1]);
+        P.ball(FIG.skin, [-0.030, y(0.214), 0.060], [0.0110, 0.0090, 0.0080], [0, 0.6, 0], 10);
+    } else {
+        // 雙手一上一下握住牌柄，牌子舉在身體左前方，不遮臉
+        const px = 0.046, pz = 0.080, W = Math.round(18 * S);
+        addSleeve(P, robeHex, [
+            { c: [-0.038, y(0.292), 0], a: 0.013, b: 0.015 },
+            { c: [-0.056, y(0.274), 0.004], a: 0.018, b: 0.020 },
+            { c: [-0.062, y(0.242), 0.018], a: 0.019, b: 0.023, f: 0.04 },
+            { c: [-0.044, y(0.216), 0.046], a: 0.017, b: 0.029, f: 0.06, s: -0.006 },
+            { c: [-0.012, y(0.203), 0.066], a: 0.013, b: 0.036, f: 0.07, s: -0.016 },
+            { c: [0.016, y(0.200), 0.072], a: 0.011, b: 0.040, f: 0.07, s: -0.021 }
+        ], W, [0, 0, 1]);
+        addSleeve(P, robeHex, [
+            { c: [0.038, y(0.292), 0], a: 0.013, b: 0.015 },
+            { c: [0.058, y(0.270), 0.004], a: 0.018, b: 0.020 },
+            { c: [0.066, y(0.234), 0.016], a: 0.019, b: 0.023, f: 0.04 },
+            { c: [0.064, y(0.200), 0.040], a: 0.017, b: 0.027, f: 0.06, s: -0.005 },
+            { c: [0.054, y(0.182), 0.062], a: 0.013, b: 0.032, f: 0.07, s: -0.012 }
+        ], W, [0, 0, 1]);
+        P.rod(FIG.wood, [px, y(0.004), pz], [px, y(0.24), pz], 0.0034, 0.0034, 8);
+        P.ball(FIG.skin, [px - 0.007, y(0.199), pz], [0.0105, 0.0085, 0.0085], [0, 0, 0], q);
+        P.ball(FIG.skin, [px + 0.005, y(0.178), pz], [0.0100, 0.0085, 0.0085], [0, 0, 0], q);
+        // 腰間流蘇
+        P.rod(FIG.tassel, [-0.033, y(0.192), 0.043], [-0.035, y(0.150), 0.049], 0.0014, 0.0014, 5);
+        P.ball(FIG.jade, [-0.035, y(0.150), 0.050], [0.0042, 0.0042, 0.0042], [0, 0, 0], q);
+        P.rod(FIG.tassel, [-0.035, y(0.147), 0.050], [-0.036, y(0.116), 0.052], 0.0040, 0.0062, 8);
+    }
+    return P.geometry();
+}
 
-  var rightHand = new THREE.Mesh(geos.hand, mats.skin);
-  rightHand.position.set(0.058, 0.165, 0.085);
-  rightHand.rotation.y = -0.20;
-  group.add(rightHand);
+// 敲擊的手臂：原點在肩膀，手往 +X 伸；手上的東西依原書：左執鈴竿、中執椎、右執撞竿
+function buildStrikeArm(robeHex, type) {
+    const P = new PaintedShape();
+    addSleeve(P, robeHex, [
+        { c: [-0.012, 0, -0.002], a: 0.014, b: 0.015 },
+        { c: [0.012, 0.001, 0.006], a: 0.018, b: 0.020 },
+        { c: [0.034, -0.003, 0.014], a: 0.018, b: 0.027, f: 0.05, s: -0.007 },
+        { c: [0.054, -0.004, 0.021], a: 0.016, b: 0.036, f: 0.07, s: -0.018 },
+        { c: [0.068, -0.003, 0.025], a: 0.014, b: 0.042, f: 0.07, s: -0.026 }
+    ], 20, [0, 1, 0]);
+    P.ball(FIG.skin, [0.078, -0.002, 0.027], [0.0115, 0.0092, 0.0092], [0, 0, 0], 12);
+    if (type === 'drum') {
+        P.rod(FIG.wood, [0.070, 0.004, 0.030], [0.138, -0.004, 0.036], 0.0036, 0.0032);
+        P.ball(0xe6d3ae, [0.141, -0.004, 0.036], [0.0105, 0.0095, 0.0095], [0, 0, 0], 12);
+    } else if (type === 'gong') {
+        P.rod(FIG.wood, [0.072, -0.004, 0.032], [0.128, 0.040, 0.044], 0.0036, 0.0032);
+        P.ball(0xe6d3ae, [0.130, 0.042, 0.045], [0.0100, 0.0100, 0.0090], [0, 0, 0], 12);
+    } else {
+        const tip = type === 'bell' ? 0.142 : 0.150;
+        P.rod(FIG.wood, [0.050, -0.006, 0.037], [tip, type === 'bell' ? 0.004 : 0.016, 0.012], type === 'bell' ? 0.0058 : 0.0034);
+        if (type === 'bell') P.rod(0x6d3d1f, [tip - 0.014, 0.004, 0.014], [tip + 0.004, 0.004, 0.011], 0.0076);
+    }
+    return P.geometry();
+}
 
-  // 頭、鼻、眼點
-  var headMesh = new THREE.Mesh(geos.head, mats.skin);
-  headMesh.position.set(0, 0.362, 0.004);
-  group.add(headMesh);
-
-  var noseMesh = new THREE.Mesh(geos.nose, mats.skin);
-  noseMesh.position.set(0, 0.357, 0.0355);
-  noseMesh.rotation.x = -0.28;
-  group.add(noseMesh);
-
-  var leftEye = new THREE.Mesh(geos.eye, eyeMat);
-  leftEye.position.set(-0.011, 0.365, 0.0328);
-  leftEye.rotation.y = -0.32;
-  group.add(leftEye);
-
-  var rightEye = new THREE.Mesh(geos.eye, eyeMat);
-  rightEye.position.set(0.011, 0.365, 0.0328);
-  rightEye.rotation.y = 0.32;
-  group.add(rightEye);
-
-  // 黑色幞頭（前低後高兩層）與左右平直細長帽翅
-  var hatLowerMesh = new THREE.Mesh(geos.hatLower, mats.hat);
-  hatLowerMesh.position.set(0, 0.395, 0.001);
-  hatLowerMesh.rotation.x = -0.10;
-  group.add(hatLowerMesh);
-
-  var hatUpperMesh = new THREE.Mesh(geos.hatUpper, mats.hat);
-  hatUpperMesh.position.set(0, 0.422, -0.012);
-  group.add(hatUpperMesh);
-
-  var leftWing = new THREE.Mesh(geos.hatWing, mats.hat);
-  leftWing.position.set(-0.052, 0.393, -0.012);
-  group.add(leftWing);
-
-  var rightWing = new THREE.Mesh(geos.hatWing, mats.hat);
-  rightWing.position.set(0.052, 0.393, -0.012);
-  group.add(rightWing);
-
-  // 露出的黑靴尖（底面切齊 y=0）
-  var leftBoot = new THREE.Mesh(geos.boot, bootMat);
-  leftBoot.position.set(-0.020, 0.0083, 0.040);
-  leftBoot.rotation.y = 0.14;
-  group.add(leftBoot);
-
-  var rightBoot = new THREE.Mesh(geos.boot, bootMat);
-  rightBoot.position.set(0.020, 0.0083, 0.040);
-  rightBoot.rotation.y = -0.14;
-  group.add(rightBoot);
-
-  return group;
+// 樂器：鼓與架、懸掛的鐘與鈴、金鉦。鐘鈴的原點在懸掛點，才能擺動
+function buildInstrument(type) {
+    const P = new PaintedShape();
+    if (type === 'drum') {
+        const A = new THREE.Matrix4().makeRotationZ(Math.PI / 2), L = 0.066, R = 0.083;
+        const pts = [[0.074, -L], [0.079, -L * 0.7], [R + 0.006, -L * 0.3], [R + 0.008, 0], [R + 0.006, L * 0.3], [0.079, L * 0.7], [0.074, L]];
+        P.add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), 40), 0x8c1f1a, A);
+        [-1, 1].forEach(s => {
+            P.rod(0xb8935c, [s * (L - 0.004), 0, 0], [s * (L + 0.002), 0, 0], 0.0765, 0.0765, 40);
+            for (let i = 0; i < 28; i++) {
+                const a = (i / 28) * Math.PI * 2;
+                P.ball(FIG.gold, [s * (L - 0.010), Math.cos(a) * 0.0775, Math.sin(a) * 0.0775], [0.0032, 0.0032, 0.0032], [0, 0, 0], 6);
+            }
+        });
+        // 木架
+        [-1, 1].forEach(sx => [-1, 1].forEach(sz => P.rod(FIG.wood, [sx * 0.045, -0.262, sz * 0.062], [sx * 0.045, -0.045, sz * 0.074], 0.0062)));
+        [-1, 1].forEach(sx => P.box(FIG.wood, [sx * 0.045, -0.100, 0], [0.012, 0.014, 0.150]));
+        [-1, 1].forEach(sz => P.box(FIG.wood, [0, -0.215, sz * 0.064], [0.095, 0.011, 0.010]));
+    } else if (type === 'gong') {
+        P.add(new THREE.LatheGeometry([[0, 0.004], [0.018, 0.010], [0.024, 0.004], [0.056, 0.003], [0.064, -0.002], [0.066, -0.012], [0.062, -0.012], [0.058, -0.004], [0, -0.003]].map(p => new THREE.Vector2(p[0], p[1])), 36), 0xb98a32, new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, -0.075, 0));
+        [-1, 1].forEach(s => P.rod(FIG.wood, [s * 0.034, -0.022, -0.004], [s * 0.016, 0.03, -0.004], 0.0022));
+    } else {
+        const k = type === 'bell' ? 1 : 0.62, top = -0.034;
+        const prof = [[0, 0], [0.018, -0.002], [0.031, -0.010], [0.036, -0.022], [0.0385, -0.024], [0.0385, -0.030], [0.037, -0.032], [0.041, -0.066], [0.0435, -0.068], [0.0435, -0.074], [0.042, -0.076], [0.047, -0.104], [0.052, -0.112], [0.049, -0.114], [0.041, -0.100], [0.033, -0.030], [0, -0.014]];
+        P.add(new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(p[0] * k, p[1] * k + top)).reverse(), 36), type === 'bell' ? 0x6b5a34 : 0xb08a3a);
+        if (type === 'bell') for (let r = 0; r < 2; r++) for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            P.ball(0x7d6a3e, [Math.sin(a) * (0.0382 + r * 0.0012), top - 0.041 - r * 0.012, Math.cos(a) * (0.0382 + r * 0.0012)], [0.0028, 0.0028, 0.0028], [0, 0, 0], 6);
+        }
+        P.rod(0x3a2a1c, [0, top - 0.002, 0], [0, 0.002, 0], 0.0040, 0.0040, 8);
+        P.add(new THREE.TorusGeometry(0.0085, 0.0026, 8, 16), 0x6b5a34, new THREE.Matrix4().makeTranslation(0, top + 0.006, 0));
+    }
+    return P.geometry();
 }
 
 function celestialVec3(raDeg, decDeg, rad) {
@@ -3228,9 +3302,13 @@ function updateMasterSimulation(dt) {
     ['handbell', 'drum', 'bell'].forEach(k => {
         if (strikeTimers[k] > 0) strikeTimers[k] = Math.max(0, strikeTimers[k] - dt * 2.4);
     });
-    if (f1DrumArm) f1DrumArm.rotation.z = -Math.sin(strikeTimers.drum * Math.PI) * 0.65;
-    if (f1HandbellArm) f1HandbellArm.rotation.z = -Math.sin(strikeTimers.handbell * Math.PI * 4) * 0.5;
-    if (f1BellArm) f1BellArm.rotation.z = -Math.sin(strikeTimers.bell * Math.PI) * 0.68;
+    const hit = k => Math.sin(strikeTimers[k] * Math.PI);
+    f1DrumArm.rotation.z = 0.42 * (1 - hit('drum'));              // 椎平時舉著，擊鼓時落下
+    const shake = Math.sin(strikeTimers.handbell * Math.PI * 4);
+    f1HandbellArm.rotation.z = shake * 0.12;                      // 推拉鈴竿
+    strikeInst.handbell.rotation.z = shake * 0.42;
+    f1BellArm.position.x = -0.047 + hit('bell') * 0.026;          // 撞竿往前頂到鐘
+    strikeInst.bell.rotation.z = Math.sin(strikeTimers.bell * Math.PI * 2) * 0.05;
 
     soundWaveRings.forEach(sw => {
         if (sw.timer > 0) {
@@ -3546,7 +3624,7 @@ function bakeStaticMeshes() {
         const buckets = new Map();
         const walk = node => node.children.forEach(c => {
             if (roots.has(c)) return;
-            if (c.isMesh && !c.isInstancedMesh && c.material.isMeshStandardMaterial) {
+            if (c.isMesh && !c.isInstancedMesh && c.material.isMeshStandardMaterial && !c.material.vertexColors) {
                 const key = [c.material.uuid, c.castShadow, c.receiveShadow].join();
                 if (!buckets.has(key)) buckets.set(key, []);
                 buckets.get(key).push(c);
