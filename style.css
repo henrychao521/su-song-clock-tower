@@ -1,4 +1,4 @@
-:root{--ink:#0b0e14;--gold:#d4a853;--pale:#faf2e3;--dim:#b9b2a5;--line:rgba(212,168,83,.34);--serif:"Songti TC","Noto Serif TC","PMingLiU",Georgia,serif}
+:root{color-scheme:dark;--ink:#0b0e14;--gold:#d4a853;--pale:#faf2e3;--dim:#b9b2a5;--line:rgba(212,168,83,.34);--serif:"Songti TC","Noto Serif TC","PMingLiU",Georgia,serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
@@ -85,3 +85,10 @@ dialog form{margin-top:18px}
 .presets.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
 @media (max-width:899px) and (min-height:481px){.st{display:none}.sliders{padding-top:0}#hud-header{padding-block:6px}}
 .clock-link{display:block;padding:6px 0}
+.credit{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;font-size:12px;line-height:24px;color:var(--dim);text-shadow:0 0 4px #05070a,0 0 8px #05070a}
+.credit i{font-style:normal}.credit a{color:#f3cf82;text-underline-offset:3px}
+@media (max-width:560px){.credit i{display:none}}
+#to-clock{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--gold);color:#f3cf82;text-decoration:none;white-space:nowrap}
+#hud-header{gap:8px}
+@media (max-height:480px){#to-clock{min-height:34px}}
+@media (max-height:480px){#hud-drawer{max-height:25vh}.credit{line-height:20px}}

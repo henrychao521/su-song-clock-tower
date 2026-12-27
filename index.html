@@ -6,6 +6,8 @@
 <title>北宋水運儀象臺 3D 互動模型｜蘇頌的天文鐘塔怎麼運轉</title>
 <meta name="description" content="用 3D 模型看懂北宋蘇頌的水運儀象臺：水如何推動樞輪、擒縱如何一格一格放行，又如何同時帶動報時木閣、渾象與渾儀。">
 <meta name="theme-color" content="#0b0e14">
+<meta name="color-scheme" content="dark">
+<meta name="darkreader-lock">
 <meta property="og:type" content="website">
 <meta property="og:title" content="北宋水運儀象臺 3D 互動模型">
 <meta property="og:description" content="一個水輪，同時帶動報時、星圖與觀測儀器。可以拆開、暫停、一格一格看。">
@@ -30,6 +32,7 @@
       <p class="status"><strong id="compact-shichen">午正初刻</strong><span id="compact-phase">蓄水</span>
         <span class="bar" aria-hidden="true"><i id="mini-water-bar"></i></span></p>
     </div>
+    <a id="to-clock" href="clock/">看時鐘</a>
     <button id="drawer-toggle-btn" type="button" aria-expanded="false" aria-controls="hud-drawer">解說</button>
   </header>
   <div id="hud-drawer" hidden>
@@ -89,6 +92,7 @@
       <label>水速 <input id="speed-slider" type="range" min="0.3" max="3.5" step="0.1" value="1.2"><output id="speed-val">1.2×</output></label>
     </div>
   </div>
+  <footer class="credit"><span>製作：趙珩宇<i>　建國中學生活科技教師</i></span><a href="https://livingtech.education" target="_blank" rel="noopener">生活科技教室</a><a href="https://www.youtube.com/@henrychao521" target="_blank" rel="noopener">YouTube</a><a href="https://henrychao521.github.io/" target="_blank" rel="noopener">更多作品</a></footer>
 </section>
 
 <dialog id="about" aria-labelledby="about-title">
@@ -114,6 +118,8 @@
   </ul>
   <h3>資料來源</h3>
   <p>蘇頌《新儀象法要》（四庫全書本，維基文庫）：<a href="https://zh.wikisource.org/wiki/新儀象法要_(四庫全書本)/卷上" target="_blank" rel="noopener">卷上</a>、<a href="https://zh.wikisource.org/wiki/新儀象法要_(四庫全書本)/卷中" target="_blank" rel="noopener">卷中</a>、<a href="https://zh.wikisource.org/wiki/新儀象法要_(四庫全書本)/卷下" target="_blank" rel="noopener">卷下</a>。木人造型參考：國立自然科學博物館<a href="https://www.nmns.edu.tw/ch/exhibitions/galleries/human-cultures-hall/chinese-science-and-technology/water-powered-clock/index.html" target="_blank" rel="noopener">水運儀象臺展品介紹</a>與導覽影片。3D 繪圖使用 <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a>（MIT 授權），星圖資料取自 <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a>（BSD 授權）。</p>
+  <h3>製作</h3>
+  <p>趙珩宇，建國中學生活科技教師。參訪國立自然科學博物館的水運儀象臺後，用 AI 協助重現。更多文章與作品：<a href="https://livingtech.education" target="_blank" rel="noopener">生活科技教室</a>、<a href="https://www.youtube.com/@henrychao521" target="_blank" rel="noopener">YouTube</a>、<a href="https://henrychao521.github.io/" target="_blank" rel="noopener">作品站</a>。</p>
   <form method="dialog"><button>關閉</button></form>
 </dialog>
 
