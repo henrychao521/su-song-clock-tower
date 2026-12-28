@@ -385,6 +385,7 @@ const groups = {
 let wheelRotor, bucketWaterInstanced;
 const bucketDummy = new THREE.Object3D();
 let shuHengPivot, tianHengPivot, tianTiaoRod, leftLockPivot, rightLockPivot;
+let shuQuanHang, tianQuanHang, lockChain; // 配重的吊索，與天衡提起左天鎖的鐵鏈
 let waterDropPoints, splashPoints;
 
 let horizDriveShaft, tianZhuRotor, midBranchShaft, upperSlantShaft;
@@ -657,6 +658,7 @@ function initMaterials() {
 
     // 金屬、青銅、鍛鐵與鎏金材質
     MAT.forgedIron = new THREE.MeshStandardMaterial({ color: 0x8d9196, roughness: 0.42, metalness: 0.95 });
+    MAT.rope = new THREE.MeshStandardMaterial({ color: 0xa8895a, roughness: 0.9, metalness: 0 });
     MAT.castIron = new THREE.MeshStandardMaterial({ color: 0x4b4d50, roughness: 0.55, metalness: 0.9 });
     MAT.agedBronze = new THREE.MeshStandardMaterial({ color: 0xb08a4c, roughness: 0.38, metalness: 1 });
     MAT.patinaBronze = new THREE.MeshStandardMaterial({ color: 0x8f7a48, roughness: 0.42, metalness: 1 });
@@ -815,6 +817,35 @@ function buildSystem1_SongTowerAndRoof() {
 // -------------------------------------------------------------------------
 // 系統二：後側 36 輻樞輪受水壺與「天衡」四階段擒縱機構（採用 InstancedMesh 渲染）
 // -------------------------------------------------------------------------
+// 開口木斗：底板加四片側板，看得到裡面的水
+function openBucketGeometry(w, h, d, t) {
+    const parts = [
+        [w, t, d, 0, -(h - t) / 2, 0], [t, h - t, d, -(w - t) / 2, t / 2, 0], [t, h - t, d, (w - t) / 2, t / 2, 0],
+        [w - 2 * t, h - t, t, 0, t / 2, -(d - t) / 2], [w - 2 * t, h - t, t, 0, t / 2, (d - t) / 2]
+    ].map(([a, b, c, x, y, z]) => bevelBox(a, b, c).toNonIndexed().translate(x, y, z));
+    const geo = new THREE.BufferGeometry();
+    ['position', 'normal', 'uv'].forEach(k => geo.setAttribute(k, new THREE.BufferAttribute(
+        Float32Array.from(parts.flatMap(g => Array.from(g.attributes[k].array))), parts[0].attributes[k].itemSize)));
+    return geo;
+}
+
+// 用吊索把鐵權掛在槓桿下：掛點在群組原點，擺動時吊索保持垂直
+function hangWeight(lever, x, drop, r0, r1, h) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, 0);
+    const strap = new THREE.Mesh(bevelBox(0.05, 0.135, 0.135), MAT.forgedIron);
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, drop, 8), MAT.rope);
+    rope.position.y = -drop / 2;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.011, 8, 20), MAT.forgedIron);
+    ring.position.y = -drop;
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 28), MAT.castIron);
+    w.position.y = -drop - 0.03 - h / 2;
+    w.castShadow = true;
+    g.add(strap, rope, ring, w);
+    lever.add(g);
+    return g;
+}
+
 function buildSystem2_WaterwheelAndEscapement() {
     scene.add(groups.rearWaterwheel);
 
@@ -864,10 +895,10 @@ function buildSystem2_WaterwheelAndEscapement() {
         new THREE.CylinderGeometry(0.024, 0.028, 0.28, 8), MAT.gildedGold, BUCKET_COUNT
     );
     const bucketInst = new THREE.InstancedMesh(
-        bevelBox(0.24, 0.20, 0.42), MAT.timberWarm, BUCKET_COUNT
+        openBucketGeometry(0.24, 0.20, 0.42, 0.022), MAT.timberWarm, BUCKET_COUNT
     );
     bucketWaterInstanced = new THREE.InstancedMesh(
-        bevelBox(0.18, 0.16, 0.36), MAT.water, BUCKET_COUNT
+        bevelBox(0.19, 0.15, 0.37).translate(0, 0.075, 0), MAT.water, BUCKET_COUNT
     );
 
     const d = new THREE.Object3D();
@@ -992,9 +1023,7 @@ function buildSystem2_WaterwheelAndEscapement() {
     guanShe.position.set(0.88, 0.20, -0.40);
     shuHengPivot.add(guanShe);
 
-    const shuQuan = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.28, 12), MAT.castIron);
-    shuQuan.position.set(-0.85, -0.24, 0);
-    shuHengPivot.add(shuQuan);
+    shuQuanHang = hangWeight(shuHengPivot, -0.85, 0.20, 0.12, 0.16, 0.28);
 
     // 垂直天條拉桿
     tianTiaoRod = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 3.55, 8), MAT.gildedGold);
@@ -1007,9 +1036,34 @@ function buildSystem2_WaterwheelAndEscapement() {
     groups.rearWaterwheel.add(tianHengPivot);
     tianHengPivot.add(new THREE.Mesh(bevelBox(2.55, 0.10, 0.10), MAT.agedBronze));
 
-    const tianQuan = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.30, 12), MAT.castIron);
-    tianQuan.position.set(-1.12, -0.26, 0);
-    tianHengPivot.add(tianQuan);
+    tianQuanHang = hangWeight(tianHengPivot, -1.12, 0.22, 0.13, 0.17, 0.30);
+
+    // 天衡伸到天鎖正上方的短桿，提繩掛在這裡
+    const liftArm = new THREE.Mesh(bevelBox(0.07, 0.07, 0.58), MAT.agedBronze);
+    liftArm.position.set(-0.83, 0, -0.24);
+    tianHengPivot.add(liftArm);
+
+    // 天衡的軸
+    const tianAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 16), MAT.forgedIron);
+    tianAxle.rotation.x = Math.PI / 2;
+    tianAxle.position.set(WHEEL_X + 0.75, 5.95, escZ + 0.06);
+    groups.rearWaterwheel.add(tianAxle);
+
+    // 左右天鎖的承木：兩根橫木夾住天鎖，由旁邊的立柱撐住
+    const lockY = WHEEL_Y + WHEEL_R + 0.34;
+    [-0.15, 0.15].forEach(z => {
+        const rail = new THREE.Mesh(bevelBox(1.36, 0.10, 0.09), MAT.timberDark);
+        rail.position.set(WHEEL_X + 0.27, lockY, WHEEL_Z + z);
+        groups.rearWaterwheel.add(rail);
+    });
+    const arm = new THREE.Mesh(bevelBox(0.13, 0.12, 0.88), MAT.timberDark);
+    arm.position.set(WHEEL_X + 0.75, lockY - 0.11, WHEEL_Z + 0.18);
+    const endTie = new THREE.Mesh(bevelBox(0.09, 0.08, 0.39), MAT.timberDark);
+    endTie.position.set(WHEEL_X - 0.34, lockY - 0.09, WHEEL_Z);
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.44, 14), MAT.forgedIron);
+    pin.rotation.x = Math.PI / 2;
+    pin.position.set(WHEEL_X + 0.48, lockY - 0.02, WHEEL_Z);
+    groups.rearWaterwheel.add(arm, endTie, pin);
 
     // 左天鎖（止動開鎖卡爪）與 右天鎖（防反彈棘爪）
     leftLockPivot = new THREE.Group();
@@ -1017,7 +1071,12 @@ function buildSystem2_WaterwheelAndEscapement() {
     groups.rearWaterwheel.add(leftLockPivot);
     const lClaw = new THREE.Mesh(bevelBox(0.12, 0.38, 0.18), MAT.gildedGold);
     lClaw.position.y = -0.15;
-    leftLockPivot.add(lClaw);
+    const lEye = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.011, 8, 20), MAT.forgedIron);
+    lEye.position.y = 0.065;
+    leftLockPivot.add(lClaw, lEye);
+    lockChain = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), MAT.rope);
+    lockChain.userData.keep = true;
+    groups.rearWaterwheel.add(lockChain);
 
     rightLockPivot = new THREE.Group();
     rightLockPivot.position.set(WHEEL_X + 0.48, WHEEL_Y + WHEEL_R + 0.32, WHEEL_Z);
@@ -2981,6 +3040,7 @@ function setLinePts(line, pA, pB) {
     if (line.material && line.material.isLineDashedMaterial) line.computeLineDistances();
 }
 
+const chainTop = new THREE.Vector3(), chainEnd = new THREE.Vector3(), chainAxis = new THREE.Vector3();
 function updateMasterSimulation(dt) {
     // 1. 頂部九段式活動板屋平滑推開／闔上
     roofLerp += ((roofOpen ? 1.0 : 0.0) - roofLerp) * Math.min(1, dt * 5.5);
@@ -3118,7 +3178,16 @@ function updateMasterSimulation(dt) {
     shuHengPivot.rotation.z = -leverTilt;
     tianTiaoRod.position.y = 4.18 - leverTilt * 0.82;
     tianHengPivot.rotation.z = -leverTilt * 0.78;
-    leftLockPivot.position.y = WHEEL_Y + WHEEL_R + 0.35 + lockLift;
+    leftLockPivot.position.y = WHEEL_Y + WHEEL_R + 0.35 + lockLift * 0.86;
+    shuQuanHang.rotation.z = -shuHengPivot.rotation.z;
+    tianQuanHang.rotation.z = -tianHengPivot.rotation.z;
+    // 天衡到左天鎖的繩子，兩端各自跟著動
+    chainTop.set(-0.83, 0, -0.48).applyAxisAngle(chainAxis.set(0, 0, 1), tianHengPivot.rotation.z).add(tianHengPivot.position);
+    chainEnd.copy(leftLockPivot.position); chainEnd.y += 0.10;
+    lockChain.position.copy(chainTop).add(chainEnd).multiplyScalar(0.5);
+    chainTop.sub(chainEnd);
+    lockChain.scale.y = chainTop.length();
+    lockChain.quaternion.setFromUnitVectors(chainAxis.set(0, 1, 0), chainTop.normalize());
     rightLockPivot.rotation.z = pawlKick;
 
     // 更新 InstancedMesh 36 只受水壺動態水體
@@ -3136,6 +3205,7 @@ function updateMasterSimulation(dt) {
         const ca = Math.cos(baseA), sa = Math.sin(baseA);
         bucketDummy.position.set(ca * (WHEEL_R - 0.02), sa * (WHEEL_R - 0.02), 0);
         bucketDummy.rotation.set(0, 0, baseA - 0.15);
+        bucketDummy.translateY(-0.078); // 水從斗底往上漲
         if (lvl > 0.02) {
             bucketDummy.scale.set(1, lvl, 1);
         } else {
@@ -3481,14 +3551,27 @@ const miniWaterBar = document.getElementById('mini-water-bar');
 // =========================================================================
 // 合併靜態網格：同一個剛體內、相同材質的零件併成一個，減少繪製次數
 // =========================================================================
+// 水滴、星點與動力流的點畫成圓形
+function roundPoints() {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = c.height = 64;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
+    const map = new THREE.CanvasTexture(c);
+    scene.traverse(o => {
+        if (!o.isPoints || o.material.map) return;
+        o.material.map = map; o.material.alphaTest = 0.4; o.material.needsUpdate = true;
+    });
+}
+
 function bakeStaticMeshes() {
     const roots = new Set([
-        ...Object.values(groups), wheelRotor, shuHengPivot, tianTiaoRod, tianHengPivot, leftLockPivot, rightLockPivot,
+        ...Object.values(groups), wheelRotor, shuHengPivot, tianTiaoRod, tianHengPivot, shuQuanHang, tianQuanHang, leftLockPivot, rightLockPivot,
         horizDriveShaft, tianZhuRotor, midBranchShaft, upperSlantShaft, pagodaCentralRotor,
         globeRotor, sanChenRotor, siYouRotor, sightTubePivot, roofRidgeCap,
         ...roofPanelsL.map(p => p.grp), ...roofPanelsR.map(p => p.grp)
     ]);
     scene.updateMatrixWorld(true);
+    roundPoints();
     const m = new THREE.Matrix4(), inv = new THREE.Matrix4();
     roots.forEach(root => {
         inv.copy(root.matrixWorld).invert();
