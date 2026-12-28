@@ -16,14 +16,14 @@ const $ = id => document.getElementById(id);
 const SHOTS = [
     { key: 'panorama', name: '全塔', sway: 0.16 },
     { key: 'escapement', name: '樞輪', sway: 0.16 },
-    { key: 'strikers', name: '三門木人', sway: 0.1, pos: [0, 5.0, 5.7], look: [0, 4.82, 2.8] },
+    { key: 'strikers', name: '三門木人', sway: 0.1, pos: [0, 4.95, 4.6], look: [0, 4.72, 1.8] },
     { key: 'globe', name: '渾象', sway: 0.1 },
     { key: 'plaques', name: '報刻木人', sway: 0.05, pos: [0, 3.5, 4.7], look: [0, 3.42, 1.4] }
 ];
 const DOORS = {
-    handbell: { x: -0.5, text: '左門緋衣木人搖鈴，報時初' },
+    handbell: { x: -0.4545, text: '左門緋衣木人搖鈴，報時初' },
     drum: { x: 0, text: '中門綠衣木人擊鼓，報刻' },
-    bell: { x: 0.5, text: '右門紫衣木人扣鐘，報時正' }
+    bell: { x: 0.4545, text: '右門紫衣木人扣鐘，報時正' }
 };
 const strikeKind = ke => ke % 4 ? 'drum' : (ke % 8 === 0 ? 'bell' : 'handbell');
 // 報時的一場戲，秒數以整刻為零點

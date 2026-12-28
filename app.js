@@ -321,7 +321,8 @@ const DAY_NIGHT_Y = 2.48;     // 左側醒目水平金屬齒輪高度
 // 系統四：下層五層報時輪閣座標（中央立軸 X=0, Z=0；正面五層斗拱木閣 Z = +2.38）
 const PAGODA_LEVELS_Y = [0.95, 1.82, 2.75, 3.65, 4.48]; // F5(底) -> F4 -> F3(密集綠衣環) -> F2 -> F1(頂層三門鐘鼓鉦)
 const PAGODA_WHEEL_R = 1.52;
-const FACADE_Z = TOWER_HALF_D - 0.05; // +2.50 正面五層宋式飛簷木閣與右前斜坡磚紋台基
+const DOOR_X = 0.4545, DOOR_Z = 1.80; // 頂層三門的間距與木人站位
+const FACADE_Z = 1.78;         // 木閣正面牆的位置，緊貼在木輪前方
 
 // 系統五：中層渾象 (Y = 6.95) 與 上層渾儀 (Y = 10.62) 及外圍天穹
 const GLOBE_Y = 6.95;
@@ -409,7 +410,7 @@ const HOTSPOTS = [
     { id: 'armillary',  label: '渾儀', color: '#4db6ac', pos: new THREE.Vector3(1.15, 10.7, 0.8), grp: 'upperSanChen' },
     { id: 'globe',      label: '渾象', color: '#c084fc', pos: new THREE.Vector3(1.05, 7.2, 0.9),  grp: 'midGlobeSphere' },
     { id: 'tianzhu',    label: '天柱', color: '#38bdf8', pos: new THREE.Vector3(TIANZHU_X, 4.8, 0.4), grp: 'leftTianZhu' },
-    { id: 'pagoda',     label: '報時木閣', color: '#10b981', pos: new THREE.Vector3(0.0, 2.95, 2.65), grp: 'pagodaFacade' },
+    { id: 'pagoda',     label: '報時木閣', color: '#10b981', pos: new THREE.Vector3(0.0, 2.95, 2.0), grp: 'pagodaFacade' },
     { id: 'escapement', label: '樞輪與擒縱', color: '#f97316', pos: new THREE.Vector3(1.85, 4.6, WHEEL_Z), grp: 'rearWaterwheel' }
 ];
 const hotspotDOMs = [];
@@ -631,7 +632,6 @@ function genCelestialStarMapTexture() {
 }
 
 function initMaterials() {
-    const woodWarmTex = genWoodTexture('#996439', '#4d2b12');
     const woodDarkTex = genWoodTexture('#5e3a1e', '#291508');
     const latticeWallTex = genCrossLatticePanelTexture();
     latticeWallTex.repeat.set(2, 3);
@@ -642,8 +642,9 @@ function initMaterials() {
     const starGlobeTex = genCelestialStarMapTexture();
 
     // 建築木構與十字格眼木障材質
-    MAT.timberWarm = new THREE.MeshStandardMaterial({ map: woodWarmTex, roughness: 0.64, metalness: 0.05 });
-    MAT.timberDark = new THREE.MeshStandardMaterial({ map: woodDarkTex, roughness: 0.70, metalness: 0.06 });
+    const teak = realWood();
+    MAT.timberWarm = teak(REAL_TINT.panel);
+    MAT.timberDark = teak(REAL_TINT.frame);
     MAT.latticeSide = new THREE.MeshStandardMaterial({
         map: latticeWallTex, roughness: 0.65, metalness: 0.05, transparent: true, opacity: 0.24
     });
@@ -652,19 +653,18 @@ function initMaterials() {
     });
     MAT.brickSlope = new THREE.MeshStandardMaterial({ map: brickRampTex, roughness: 0.60, metalness: 0.05 });
     MAT.roofTile = new THREE.MeshStandardMaterial({ color: 0x32363c, roughness: 0.60, metalness: 0.18 });
-    MAT.roofBoard = new THREE.MeshStandardMaterial({ map: woodWarmTex, color: 0x9b6840, roughness: 0.62, metalness: 0.06 });
-    MAT.redLacquer = new THREE.MeshStandardMaterial({ color: 0xa23022, roughness: 0.50, metalness: 0.08 });
+    MAT.redLacquer = teak(REAL_TINT.dark);
 
     // 金屬、青銅、鍛鐵與鎏金材質
-    MAT.forgedIron = new THREE.MeshStandardMaterial({ color: 0xb6c0cb, roughness: 0.50, metalness: 0.88 });
-    MAT.castIron = new THREE.MeshStandardMaterial({ color: 0x3d434b, roughness: 0.52, metalness: 0.78 });
-    MAT.agedBronze = new THREE.MeshStandardMaterial({ color: 0xbe9148, roughness: 0.50, metalness: 0.84 });
-    MAT.patinaBronze = new THREE.MeshStandardMaterial({ color: 0x4d998e, roughness: 0.40, metalness: 0.70 });
-    MAT.gildedGold = new THREE.MeshStandardMaterial({ color: 0xf2ca6b, roughness: 0.50, metalness: 0.90 });
+    MAT.forgedIron = new THREE.MeshStandardMaterial({ color: 0x8d9196, roughness: 0.42, metalness: 0.95 });
+    MAT.castIron = new THREE.MeshStandardMaterial({ color: 0x4b4d50, roughness: 0.55, metalness: 0.9 });
+    MAT.agedBronze = new THREE.MeshStandardMaterial({ color: 0xb08a4c, roughness: 0.38, metalness: 1 });
+    MAT.patinaBronze = new THREE.MeshStandardMaterial({ color: 0x8f7a48, roughness: 0.42, metalness: 1 });
+    MAT.gildedGold = new THREE.MeshStandardMaterial({ color: 0xd9b063, roughness: 0.30, metalness: 1 });
 
     // 司辰木人彩繪與書法木牌圖集材質
     MAT.robeGreen = new THREE.MeshStandardMaterial({ color: 0x256347, roughness: 0.55, metalness: 0.05 });
-    MAT.baseBronze = new THREE.MeshStandardMaterial({ color: 0x7a6238, roughness: 0.62, metalness: 0.45 });
+    MAT.baseBronze = new THREE.MeshStandardMaterial({ color: 0x6b5534, roughness: 0.48, metalness: 0.9 });
     MAT.collar = new THREE.MeshStandardMaterial({ color: 0xf0e6d2, roughness: 0.7 });
     MAT.roofRidge = new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.55, metalness: 0.12 });
     MAT.figurePaint = new THREE.MeshStandardMaterial({ map: loadPaintTexture(), vertexColors: true, roughness: 0.62, metalness: 0.03 });
@@ -760,7 +760,7 @@ function createExtrudedGear({
     grp.add(mesh);
 
     if (isCrown) {
-        const pegGeo = new THREE.BoxGeometry(module * 1.35, module * 1.15, module * 1.85);
+        const pegGeo = bevelBox(module * 1.35, module * 1.15, module * 1.85);
         for (let i = 0; i < teeth; i++) {
             const a = i * step;
             const peg = new THREE.Mesh(pegGeo, MAT.gildedGold);
@@ -798,172 +798,16 @@ function buildSystem1_SongTowerAndRoof() {
         groups.slidingRoof
     );
 
-    const hw = TOWER_HALF_W; // 2.85
-    const hd = TOWER_HALF_D; // 2.55
-
-    // 1. 厚實石木台基 + 右前方「斜坡磚紋台基（踏道）」
-    const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.7, PLINTH_H, hd * 2 + 0.7), MAT.timberDark);
-    basePlinth.position.y = PLINTH_H * 0.5;
-    basePlinth.receiveShadow = true;
-    groups.towerCoreFrame.add(basePlinth);
-
-    // 照片右下角醒目的斜坡磚紋木台基（位於正前方偏右 X = +1.35, Z = +2.95）
-    const rampHolder = new THREE.Group();
-    rampHolder.position.set(1.38, 0.68, hd + 0.46);
-    rampHolder.rotation.x = -0.26;
-    const rampBrickMesh = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.25, 0.24), MAT.brickSlope);
-    rampBrickMesh.castShadow = true;
-    rampBrickMesh.receiveShadow = true;
-    rampHolder.add(rampBrickMesh);
-    groups.towerCoreFrame.add(rampHolder);
-
-    const rampStepBox = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.36, 0.62), MAT.timberWarm);
-    rampStepBox.position.set(1.38, 0.18, hd + 0.76);
-    rampStepBox.receiveShadow = true;
-    groups.towerCoreFrame.add(rampStepBox);
-
-    // 2. 通天大木方柱
-    const colCoords = [
-        [-hw, hd, 0.34], [hw, hd, 0.34], [-hw, -hd, 0.34], [hw, -hd, 0.34],
-        [-1.12, hd, 0.36], [1.12, hd, 0.32], // 正面夾門樓兩根通天大方柱
-        [-hw, 0, 0.28], [hw, 0, 0.28]
-    ];
-    colCoords.forEach(([cx, cz, cw]) => {
-        const h = UPPER_SLAB_Y - PLINTH_H;
-        const col = new THREE.Mesh(new THREE.BoxGeometry(cw, h, cw), MAT.timberWarm);
-        col.position.set(cx, PLINTH_H + h * 0.5, cz);
-        col.castShadow = true;
-        col.receiveShadow = true;
-        groups.towerCoreFrame.add(col);
-    });
-
-    // 中層樓板 (Y=5.20) 與 上層渾儀露臺樓板 (Y=9.00) 及闌額橫樑
-    [2.45, MID_SLAB_Y, UPPER_SLAB_Y].forEach((ly, idx) => {
-        // 前後額枋大橫樑
-        [-hd, hd].forEach(bz => {
-            const beam = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.2, 0.28, 0.28), MAT.timberWarm);
-            beam.position.set(0, ly - 0.155, bz);
-            beam.castShadow = true;
-            groups.towerCoreFrame.add(beam);
-        });
-        [-hw, hw].forEach(bx => {
-            const beam = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, hd * 2 + 0.2), MAT.timberWarm);
-            beam.position.set(bx, ly - 0.155, 0);
-            groups.towerCoreFrame.add(beam);
-        });
-
-        if (idx >= 1) {
-            const slab = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.35, 0.18, hd * 2 + 0.35), MAT.timberDark);
-            slab.position.y = ly - 0.09;
-            slab.receiveShadow = true;
-            groups.towerCoreFrame.add(slab);
-        }
-    });
-
-    // 塔身內部的宋式「V 字叉手斜撐」架構（支撐中層渾象承重樑）
-    [-1.55, 1.55].forEach(vx => {
-        [-1, 1].forEach(dir => {
-            const vBrace = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.65, 0.16), MAT.timberWarm);
-            vBrace.position.set(vx + dir * 0.42, 3.75, -0.85);
-            vBrace.rotation.z = -dir * 0.34;
-            groups.towerCoreFrame.add(vBrace);
-        });
-    });
-
-    // 上層渾儀露臺四周勾欄木欄杆與四角挑頂小木柱 (Y = 9.00 .. 11.55)
-    const railY = UPPER_SLAB_Y + 0.44;
-    [-hd, hd].forEach(rz => {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.1, 0.07, 0.07), MAT.redLacquer);
-        rail.position.set(0, railY, rz);
-        groups.towerCoreFrame.add(rail);
-        for (let x = -hw + 0.7; x < hw; x += 0.7) {
-            const p = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 0.05), MAT.redLacquer);
-            p.position.set(x, UPPER_SLAB_Y + 0.22, rz);
-            groups.towerCoreFrame.add(p);
-        }
-    });
-    [-hw, hw].forEach(rx => {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, hd * 2 + 0.1), MAT.redLacquer);
-        rail.position.set(rx, railY, 0);
-        groups.towerCoreFrame.add(rail);
-    });
-
-    // 露臺四角支撐頂層活動板屋的亭柱
-    [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]].forEach(([px, pz]) => {
-        const pH = ROOF_EAVE_Y - UPPER_SLAB_Y;
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, pH, 0.22), MAT.timberDark);
-        post.position.set(px, UPPER_SLAB_Y + pH * 0.5, pz);
-        groups.towerCoreFrame.add(post);
-    });
-
-    // 3. 可剖視「十字海棠格眼木障板」外牆（左牆、右牆、後牆、以及正面夾木閣左右兩翼）
-    const wallH = UPPER_SLAB_Y - PLINTH_H - 0.2;
-    const wallCenterY = PLINTH_H + wallH * 0.5;
-
-    // 正面左右兩翼十字格眼障板
-    const wingW = hw - 1.12 - 0.16;
-    [-1, 1].forEach(side => {
-        const wingX = side * (1.12 + wingW * 0.5 + 0.08);
-        const wingPanel = new THREE.Mesh(new THREE.BoxGeometry(wingW, wallH, 0.08), MAT.latticeWing);
-        wingPanel.position.set(wingX, wallCenterY, hd - 0.02);
-        wingPanel.castShadow = true;
-        groups.shellFrontWings.add(wingPanel);
-    });
-
-    // 左右兩側格眼木障牆（半剖模式下為半透明，全復原模式下為實心）
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, wallH, hd * 2 - 0.2), MAT.latticeSide);
-    leftWall.position.set(-hw + 0.02, wallCenterY, 0);
-    groups.shellLeftWall.add(leftWall);
-
-    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, wallH, hd * 2 - 0.2), MAT.latticeSide);
-    rightWall.position.set(hw - 0.02, wallCenterY, 0);
-    groups.shellRightWall.add(rightWall);
-
-    const rearWall = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 - 0.2, wallH, 0.08), MAT.latticeSide);
-    rearWall.position.set(0, wallCenterY, -hd + 0.02);
-    groups.shellRearWall.add(rearWall);
-
-    // 4. 頂層九段式「活動板屋」（滑軌圈樑 + 左右各 4 塊滑動坡屋板 + 中央正脊蓋板 = 9 段）
-    [-hd, hd].forEach(tz => {
-        const track = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 5.0, 0.16, 0.20), MAT.timberDark);
-        track.position.set(0, ROOF_EAVE_Y, tz);
-        // 屋板滑開後由外伸的軌道和斜撐托住
-        [-1, 1].forEach(sd => {
-            const brace = new THREE.Mesh(new THREE.BoxGeometry(0.13, 2.35, 0.13), MAT.timberDark);
-            brace.position.set(sd * (hw + 0.92), ROOF_EAVE_Y - 0.78, tz);
-            brace.rotation.z = -sd * 0.86;
-            groups.slidingRoof.add(brace);
-        });
-        groups.slidingRoof.add(track);
-    });
-
-    const segD = (hd * 2 + 0.4) / 4;
-    const slopeLen = hw + 0.38;
+    // 塔身、門板、欄杆、屋板的外形在 real/tower.glb，這裡只建立會動的群組
     for (let s = 0; s < 4; s++) {
-        const sz = -hd - 0.2 + segD * (s + 0.5);
-
-        const pL = new THREE.Group();
-        pL.position.set(-0.04, ROOF_EAVE_Y + 0.76, sz);
-        const bL = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.09, segD - 0.05), MAT.roofBoard);
-        bL.position.set(-slopeLen * 0.48, -0.32, 0);
-        bL.rotation.z = 0.36;
-        bL.castShadow = true;
-        pL.add(bL);
-        groups.slidingRoof.add(pL);
-        roofPanelsL.push({ grp: pL, idx: s });
-
-        const pR = new THREE.Group();
-        pR.position.set(0.04, ROOF_EAVE_Y + 0.76, sz);
-        const bR = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.09, segD - 0.05), MAT.roofBoard);
-        bR.position.set(slopeLen * 0.48, -0.32, 0);
-        bR.rotation.z = -0.36;
-        bR.castShadow = true;
-        pR.add(bR);
-        groups.slidingRoof.add(pR);
-        roofPanelsR.push({ grp: pR, idx: s });
+        [[-1, roofPanelsL], [1, roofPanelsR]].forEach(([side, list]) => {
+            const grp = new THREE.Group();
+            grp.position.set(side * 0.04, ROOF_EAVE_Y + 0.76, 0);
+            groups.slidingRoof.add(grp);
+            list.push({ grp, idx: s });
+        });
     }
-
-    roofRidgeCap = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.12, hd * 2 + 0.5), MAT.redLacquer);
+    roofRidgeCap = new THREE.Group();
     roofRidgeCap.position.set(0, ROOF_EAVE_Y + 0.85, 0);
     groups.slidingRoof.add(roofRidgeCap);
 }
@@ -978,16 +822,16 @@ function buildSystem2_WaterwheelAndEscapement() {
     [-0.72, 0.72].forEach(zOff => {
         const zPos = WHEEL_Z + zOff;
         [-1, 1].forEach(dir => {
-            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.4, 0.22), MAT.timberDark);
+            const leg = new THREE.Mesh(bevelBox(0.22, 3.4, 0.22), MAT.timberDark);
             leg.position.set(WHEEL_X + dir * 0.85, 1.85, zPos);
             leg.rotation.z = dir * 0.34;
             groups.rearWaterwheel.add(leg);
         });
-        const pillowBeam = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.22, 0.24), MAT.timberDark);
+        const pillowBeam = new THREE.Mesh(bevelBox(2.4, 0.22, 0.24), MAT.timberDark);
         pillowBeam.position.set(WHEEL_X, WHEEL_Y - 0.22, zPos);
         groups.rearWaterwheel.add(pillowBeam);
 
-        const bearing = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.20, 0.28), MAT.agedBronze);
+        const bearing = new THREE.Mesh(bevelBox(0.44, 0.20, 0.28), MAT.agedBronze);
         bearing.position.set(WHEEL_X, WHEEL_Y - 0.04, zPos);
         groups.rearWaterwheel.add(bearing);
     });
@@ -1014,16 +858,16 @@ function buildSystem2_WaterwheelAndEscapement() {
 
     // 使用 InstancedMesh 批量繪製 36 根輻條、36 根鎏金格叉銷、36 只梯形木斗（僅 3 個 Draw Calls）
     const spokeInst = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(WHEEL_R - 0.34, 0.05, 0.05), MAT.timberDark, BUCKET_COUNT * 2
+        bevelBox(WHEEL_R - 0.34, 0.05, 0.05), MAT.timberDark, BUCKET_COUNT * 2
     );
     const pinInst = new THREE.InstancedMesh(
         new THREE.CylinderGeometry(0.024, 0.028, 0.28, 8), MAT.gildedGold, BUCKET_COUNT
     );
     const bucketInst = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.24, 0.20, 0.42), MAT.timberWarm, BUCKET_COUNT
+        bevelBox(0.24, 0.20, 0.42), MAT.timberWarm, BUCKET_COUNT
     );
     bucketWaterInstanced = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.18, 0.16, 0.36), MAT.water, BUCKET_COUNT
+        bevelBox(0.18, 0.16, 0.36), MAT.water, BUCKET_COUNT
     );
 
     const d = new THREE.Object3D();
@@ -1063,36 +907,36 @@ function buildSystem2_WaterwheelAndEscapement() {
     // 3. 天池・平水壺與注水銅管動態粒子 + 底部退水壺
     const tankX = WHEEL_X + WHEEL_R + 1.15;
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.15, 4.1, 0.15), MAT.timberDark);
+        const leg = new THREE.Mesh(bevelBox(0.15, 4.1, 0.15), MAT.timberDark);
         leg.position.set(tankX + sx * 0.42, 2.05, WHEEL_Z + sz * 0.42);
         leg.castShadow = true;
         groups.rearWaterwheel.add(leg);
     });
     [0.7, 2.2, 3.7].forEach((y, n) => [-1, 1].forEach(sd => {
-        const bx = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.11, 0.09), MAT.timberWarm);
+        const bx = new THREE.Mesh(bevelBox(0.98, 0.11, 0.09), MAT.timberWarm);
         bx.position.set(tankX, y, WHEEL_Z + sd * 0.42);
-        const bz = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.98), MAT.timberWarm);
+        const bz = new THREE.Mesh(bevelBox(0.09, 0.11, 0.98), MAT.timberWarm);
         bz.position.set(tankX + sd * 0.42, y + 0.12, WHEEL_Z);
         groups.rearWaterwheel.add(bx, bz);
         if (n < 2) {
-            const brace = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.66, 0.06), MAT.timberWarm);
+            const brace = new THREE.Mesh(bevelBox(0.07, 1.66, 0.06), MAT.timberWarm);
             brace.position.set(tankX, y + 0.78, WHEEL_Z + sd * 0.42);
             brace.rotation.z = (n ? 1 : -1) * 0.5;
             groups.rearWaterwheel.add(brace);
         }
     }));
     [4.2, 4.9].forEach(y => [[1.21, 0, 0.6], [1.21, 0, -0.6], [0.06, 0.6, 0], [0.06, -0.6, 0]].forEach(([w, ox, oz]) => {
-        const band = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, ox ? 1.21 : 0.06), MAT.agedBronze);
+        const band = new THREE.Mesh(bevelBox(w, 0.09, ox ? 1.21 : 0.06), MAT.agedBronze);
         band.position.set(tankX + ox, y, WHEEL_Z + oz);
         groups.rearWaterwheel.add(band);
     }));
 
-    const tankBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.92, 1.15), MAT.timberWarm);
+    const tankBox = new THREE.Mesh(bevelBox(1.15, 0.92, 1.15), MAT.timberWarm);
     tankBox.position.set(tankX, 4.55, WHEEL_Z);
     tankBox.castShadow = true;
     groups.rearWaterwheel.add(tankBox);
 
-    const tankWaterTop = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 1.0), MAT.water);
+    const tankWaterTop = new THREE.Mesh(bevelBox(1.0, 0.08, 1.0), MAT.water);
     tankWaterTop.position.set(tankX, 4.98, WHEEL_Z);
     groups.rearWaterwheel.add(tankWaterTop);
 
@@ -1115,11 +959,11 @@ function buildSystem2_WaterwheelAndEscapement() {
     groups.rearWaterwheel.add(waterDropPoints);
 
     // 底部退水壺與傾倒水花粒子
-    const trough = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.34, 1.05), MAT.timberDark);
+    const trough = new THREE.Mesh(bevelBox(2.4, 0.34, 1.05), MAT.timberDark);
     trough.position.set(WHEEL_X + 0.2, 0.22, WHEEL_Z);
     groups.rearWaterwheel.add(trough);
 
-    const troughW = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.88), MAT.water);
+    const troughW = new THREE.Mesh(bevelBox(2.2, 0.08, 0.88), MAT.water);
     troughW.position.set(WHEEL_X + 0.2, 0.38, WHEEL_Z);
     groups.rearWaterwheel.add(troughW);
 
@@ -1134,7 +978,7 @@ function buildSystem2_WaterwheelAndEscapement() {
 
     // 4. 天衡擒縱連桿組（樞衡、關舌、樞權、垂直天條、天衡主槓桿、天權、左天鎖、右天鎖）
     const escZ = WHEEL_Z + 0.48;
-    const escPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 5.9, 0.16), MAT.timberDark);
+    const escPost = new THREE.Mesh(bevelBox(0.16, 5.9, 0.16), MAT.timberDark);
     escPost.position.set(WHEEL_X + 0.75, 3.05, escZ + 0.14);
     groups.rearWaterwheel.add(escPost);
 
@@ -1142,9 +986,9 @@ function buildSystem2_WaterwheelAndEscapement() {
     shuHengPivot = new THREE.Group();
     shuHengPivot.position.set(WHEEL_X + 1.28, 2.42, escZ);
     groups.rearWaterwheel.add(shuHengPivot);
-    shuHengPivot.add(new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.09, 0.09), MAT.agedBronze));
+    shuHengPivot.add(new THREE.Mesh(bevelBox(2.0, 0.09, 0.09), MAT.agedBronze));
 
-    const guanShe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.52), MAT.gildedGold);
+    const guanShe = new THREE.Mesh(bevelBox(0.24, 0.06, 0.52), MAT.gildedGold);
     guanShe.position.set(0.88, 0.20, -0.40);
     shuHengPivot.add(guanShe);
 
@@ -1161,7 +1005,7 @@ function buildSystem2_WaterwheelAndEscapement() {
     tianHengPivot = new THREE.Group();
     tianHengPivot.position.set(WHEEL_X + 0.75, 5.95, escZ);
     groups.rearWaterwheel.add(tianHengPivot);
-    tianHengPivot.add(new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.10, 0.10), MAT.agedBronze));
+    tianHengPivot.add(new THREE.Mesh(bevelBox(2.55, 0.10, 0.10), MAT.agedBronze));
 
     const tianQuan = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.30, 12), MAT.castIron);
     tianQuan.position.set(-1.12, -0.26, 0);
@@ -1171,14 +1015,14 @@ function buildSystem2_WaterwheelAndEscapement() {
     leftLockPivot = new THREE.Group();
     leftLockPivot.position.set(WHEEL_X - 0.08, WHEEL_Y + WHEEL_R + 0.35, WHEEL_Z);
     groups.rearWaterwheel.add(leftLockPivot);
-    const lClaw = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.18), MAT.gildedGold);
+    const lClaw = new THREE.Mesh(bevelBox(0.12, 0.38, 0.18), MAT.gildedGold);
     lClaw.position.y = -0.15;
     leftLockPivot.add(lClaw);
 
     rightLockPivot = new THREE.Group();
     rightLockPivot.position.set(WHEEL_X + 0.48, WHEEL_Y + WHEEL_R + 0.32, WHEEL_Z);
     groups.rearWaterwheel.add(rightLockPivot);
-    const rPawl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 0.16), MAT.agedBronze);
+    const rPawl = new THREE.Mesh(bevelBox(0.10, 0.34, 0.16), MAT.agedBronze);
     rPawl.position.y = -0.14;
     rPawl.rotation.z = -0.32;
     rightLockPivot.add(rPawl);
@@ -1222,7 +1066,7 @@ function buildSystem3_TianZhuAndGears() {
 
     // 左側醒目的銀白／鍛鐵軸承支座
     [DAY_NIGHT_Y - 0.22, MID_SLAB_Y + 0.16, UPPER_SLAB_Y + 0.16].forEach(by => {
-        const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.22, 0.48), MAT.forgedIron);
+        const pillow = new THREE.Mesh(bevelBox(0.48, 0.22, 0.48), MAT.forgedIron);
         pillow.position.set(TIANZHU_X, by, TIANZHU_Z);
         groups.leftTianZhu.add(pillow);
     });
@@ -1410,7 +1254,7 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
 
             if (idx > 0) {
                 [-1, 1].forEach(side => {
-                    const vStrut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.08), MAT.timberWarm);
+                    const vStrut = new THREE.Mesh(bevelBox(0.08, 0.78, 0.08), MAT.timberWarm);
                     vStrut.position.set(r - 0.18, -0.38, side * 0.22);
                     vStrut.rotation.x = side * 0.42;
                     holder.add(vStrut);
@@ -1452,7 +1296,7 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
 
             const plq = new THREE.Mesh(plaqueGeos[pIdx], MAT.plaqueAtlas);
             plq.scale.setScalar(0.7);
-            plq.position.set(0.049, 0.291, 0.086);
+            plq.position.set(0, 0.262, 0.085);
             fig.add(plq);
             pagodaCentralRotor.add(fig);
         }
@@ -1460,17 +1304,19 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
 
     Object.keys(figureSets).forEach(key => {
         const list = figureSets[key], hi = key.endsWith('1');
-        const mesh = new THREE.InstancedMesh(buildWoodenFigure(FIG[key.slice(0, -1)], 'plaque', hi), MAT.figurePaint, list.length);
+        const mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), MAT.robeGreen, list.length);
         list.forEach((m, i) => mesh.setMatrixAt(i, m));
         mesh.frustumCulled = false;
         mesh.castShadow = hi;
         mesh.receiveShadow = true;
         pagodaCentralRotor.add(mesh);
+        wheelFigures.push({ mesh, robe: key.slice(0, -1), kind: hi ? 'fig_lo' : 'fig_xs' });
     });
 
     // 頂層（F1, Y=4.48）三門：左搖鈴、中擊鼓、右扣鐘
     const topStage = new THREE.Group();
-    topStage.position.set(0, PAGODA_LEVELS_Y[4] + 0.05, 2.79);
+    topStage.position.set(0, PAGODA_LEVELS_Y[4], DOOR_Z);
+    topStage.scale.setScalar(0.85);
     groups.pagodaFacade.add(topStage);
 
     function makeStriker(xOff, robe, type, parent = topStage) {
@@ -1484,15 +1330,14 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
             u.add(mesh);
             return mesh;
         };
-        part(buildWoodenFigure(FIG[robe], 'strike', true), -0.08, 0, 0);
-        const arm = part(buildStrikeArm(FIG[robe], type), -0.035, 0.302, 0.004);
+        const striker = realStriker(u, robe, type);
 
-        const inst = part(buildInstrument(type), ...{ drum: [0.170, 0.268, -0.034], bell: [0.172, 0.398, -0.012], handbell: [0.128, 0.398, -0.006], gong: [0.120, 0.440, 0.010] }[type]);
+        const inst = part(buildInstrument(type), ...{ drum: [0.170, 0.268, -0.034], bell: [0.172, 0.398, -0.012], handbell: [0.150, 0.376, -0.006], gong: [0.160, 0.350, -0.020] }[type]);
         if (type === 'drum') inst.rotation.y = 0.62; // 鼓面轉向木人和觀眾
         else strikeInst[type] = inst;
         if (type === 'bell' || type === 'handbell') { // 從橫梁伸出的吊架
-            const hook = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.020, 0.105), MAT.timberDark);
-            hook.position.set(inst.position.x, 0.408, -0.055);
+            const hook = new THREE.Mesh(bevelBox(0.024, 0.020, 0.105), MAT.timberDark);
+            hook.position.set(inst.position.x, inst.position.y + 0.010, -0.055);
             u.add(hook);
         }
 
@@ -1504,69 +1349,18 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
         u.add(wave);
         soundWaveRings.push({ mesh: wave, timer: 0 });
 
-        return arm;
+        return striker;
     }
     // 人站在塔前（+Z）看，左門是 -X
-    f1HandbellArm = makeStriker(-0.50, 'red', 'handbell');
+    f1HandbellArm = makeStriker(-DOOR_X / 0.85, 'red', 'handbell');
     f1DrumArm = makeStriker(0.0, 'green', 'drum');
-    f1BellArm = makeStriker(0.50, 'purple', 'bell');
+    f1BellArm = makeStriker(DOOR_X / 0.85, 'purple', 'bell');
 
     // 第四層：夜漏擊金鉦的木人（僅呈現外觀）
     const gongStage = new THREE.Group();
     gongStage.position.set(0, PAGODA_LEVELS_Y[1] + 0.06, PAGODA_WHEEL_R + 0.15);
     groups.pagodaWheels.add(gongStage);
     makeStriker(0, 'red', 'gong', gongStage);
-
-    // 正面五層宋式斗拱重簷飛簷木閣門樓（位於 Z = FACADE_Z = +2.50，支援向前爆炸滑出）
-    PAGODA_LEVELS_Y.forEach((fy, idx) => {
-        const tierW = idx === 4 ? 2.05 : 1.85;
-        const tierH = 0.84;
-        const tg = new THREE.Group();
-        tg.position.set(0, fy, FACADE_Z);
-        groups.pagodaFacade.add(tg);
-
-        // 挑出平座與勾欄
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(tierW, 0.09, 0.55), MAT.timberWarm);
-        deck.position.z = 0.12;
-        tg.add(deck);
-
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(tierW - 0.06, 0.04, 0.04), MAT.redLacquer);
-        rail.position.set(0, 0.11, 0.37);
-        tg.add(rail);
-
-        if (idx < 4) {
-            // 下四層：中央單開朱紅報時視窗（寬 0.44m 透出後方書法木牌），左右隔扇板
-            [-1, 1].forEach(side => {
-                const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.07, tierH, 0.08), MAT.redLacquer);
-                jamb.position.set(side * 0.23, tierH * 0.5, 0);
-                tg.add(jamb);
-
-                const wallP = new THREE.Mesh(new THREE.BoxGeometry(0.58, tierH - 0.08, 0.06), MAT.timberWarm);
-                wallP.position.set(side * 0.56, tierH * 0.5, -0.02);
-                tg.add(wallP);
-            });
-        } else {
-            // 頂層：開左、中、右三門供擊鼓、搖鈴、扣鐘
-            [-0.82, -0.26, 0.26, 0.82].forEach(px => {
-                const col = new THREE.Mesh(new THREE.BoxGeometry(0.08, tierH, 0.08), MAT.redLacquer);
-                col.position.set(px, tierH * 0.5, 0);
-                tg.add(col);
-            });
-        }
-
-        // 宋式斗拱挑簷與微翹飛簷屋頂
-        if (idx === 1 || idx === 3 || idx === 4) {
-            for (let d = -2; d <= 2; d++) {
-                const dg = makeDougong({ wood: MAT.timberWarm, accent: MAT.timberDark });
-                dg.position.set(d * 0.42, tierH - 0.12, 0.05);
-                tg.add(dg);
-            }
-            const eave = makeTiledEave(tierW + 0.7, 0.95, { tile: MAT.roofTile, ridge: MAT.roofRidge, wood: MAT.timberWarm });
-            eave.position.set(0, tierH + 0.21, -0.27);
-            eave.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-            tg.add(eave);
-        }
-    });
 }
 
 // -------------------------------------------------------------------------
@@ -2548,7 +2342,7 @@ class PaintedShape {
     add(geo, hex, matrix, shade, faceUV) {
         const g = geo.index ? geo.toNonIndexed() : geo;
         if (matrix) g.applyMatrix4(matrix);
-        const p = g.attributes.position, n = g.attributes.normal, c = new THREE.Color(hex);
+        const p = g.attributes.position, n = g.attributes.normal, c = new THREE.Color(hex).convertSRGBToLinear();
         for (let i = 0; i < p.count; i++) {
             const s = shade ? shade[geo.index ? geo.index.array[i] : i] : 1;
             this.pos.push(p.getX(i), p.getY(i), p.getZ(i));
@@ -2567,7 +2361,7 @@ class PaintedShape {
     }
     box(hex, c, s, rot = [0, 0, 0]) {
         const m = new THREE.Matrix4().compose(v3(...c), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), v3(1, 1, 1));
-        return this.add(new THREE.BoxGeometry(...s), hex, m);
+        return this.add(bevelBox(...s), hex, m);
     }
     // 兩點之間的圓桿
     rod(hex, a, b, r0, r1 = r0, seg = 8) {
@@ -2928,7 +2722,7 @@ function buildSystem5_GlobeAndArmillary() {
 
     // 1. 中層密室「渾象」：半透明剖視地平水跌木櫃 + 1024x512 三垣二十八宿球體 + 72 齒赤道大牙輪
     const cabH = GLOBE_Y - MID_SLAB_Y;
-    const cabBox = new THREE.Mesh(new THREE.BoxGeometry(2.65, cabH, 2.65), MAT.globeCabinet);
+    const cabBox = new THREE.Mesh(bevelBox(2.65, cabH, 2.65), MAT.globeCabinet);
     cabBox.position.set(0, MID_SLAB_Y + cabH * 0.5, 0);
     groups.midGlobeBox.add(cabBox);
 
@@ -2982,8 +2776,8 @@ function buildSystem5_GlobeAndArmillary() {
 
     // 2. 上層露臺「渾儀」：十字水跌基座 + 四角螺旋青銅盤龍柱 + 六合・三辰・四游三層同心環 + 窺管
     const baseCrossY = UPPER_SLAB_Y + 0.08;
-    [0, Math.PI / 2].forEach(ry => {
-        const cross = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.16, 0.34), MAT.baseBronze);
+    [Math.PI / 4, -Math.PI / 4].forEach(ry => { // 四臂對準四根龍柱，柱腳站在水趺上
+        const cross = new THREE.Mesh(bevelBox(R_LIUHE * 1.92 + 0.5, 0.16, 0.34), MAT.baseBronze);
         cross.position.set(0, baseCrossY, 0);
         cross.rotation.y = ry;
         groups.upperDragonsLiuHe.add(cross);
@@ -3001,22 +2795,7 @@ function buildSystem5_GlobeAndArmillary() {
         dGrp.rotation.y = -da;
         groups.upperDragonsLiuHe.add(dGrp);
 
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, colH, 10), MAT.agedBronze);
-        post.position.y = colH * 0.5;
-        dGrp.add(post);
-
-        // 螺旋盤龍身軀
-        const pts = [];
-        for (let s = 0; s <= 20; s++) {
-            const t = s / 20;
-            const ha = t * Math.PI * 4.2;
-            pts.push(new THREE.Vector3(Math.cos(ha) * 0.09, 0.1 + t * (colH - 0.16), Math.sin(ha) * 0.09));
-        }
-        const dTube = new THREE.Mesh(
-            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.028, 6, false),
-            MAT.gildedGold
-        );
-        dGrp.add(dTube);
+        dGrp.add(realDragon(colH, d % 2));
     }
 
     // 外層固定【六合儀】（地平單環 + 子午天經雙環 + 天常赤道環）
@@ -3400,11 +3179,10 @@ function updateMasterSimulation(dt) {
         if (strikeTimers[k] > 0) strikeTimers[k] = Math.max(0, strikeTimers[k] - dt * 2.4);
     });
     const hit = k => Math.sin(strikeTimers[k] * Math.PI);
-    f1DrumArm.rotation.z = 0.42 - 0.54 * hit('drum');             // 椎平時舉著，擊鼓時落下
-    const shake = Math.sin(strikeTimers.handbell * Math.PI * 4);
-    f1HandbellArm.rotation.z = shake * 0.12;                      // 推拉鈴竿
-    strikeInst.handbell.rotation.z = shake * 0.42;
-    f1BellArm.position.x = -0.047 + hit('bell') * 0.026;          // 撞竿往前頂到鐘
+    f1DrumArm.swing.value = hit('drum');                          // 槌子平時立著，敲擊時落下
+    f1HandbellArm.swing.value = hit('handbell');
+    f1BellArm.swing.value = hit('bell');
+    strikeInst.handbell.rotation.z = Math.sin(strikeTimers.handbell * Math.PI * 4) * 0.36;
     strikeInst.bell.rotation.z = Math.sin(strikeTimers.bell * Math.PI * 2) * 0.05;
 
     soundWaveRings.forEach(sw => {
@@ -3535,9 +3313,7 @@ function applyShellMode() {
         groups.shellLeftWall.visible = true;
         groups.shellRightWall.visible = true;
         groups.shellRearWall.visible = false;
-        MAT.latticeSide.transparent = true;
-        MAT.latticeSide.opacity = 0.22;
-        MAT.latticeSide.needsUpdate = true;
+        setSideWalls(0.22);
         MAT.globeCabinet.opacity = 0.28;
         setState('shell-btn', '外牆', '半透');
     } else if (shellMode === 1) {
@@ -3546,9 +3322,7 @@ function applyShellMode() {
         groups.shellLeftWall.visible = true;
         groups.shellRightWall.visible = true;
         groups.shellRearWall.visible = true;
-        MAT.latticeSide.transparent = false;
-        MAT.latticeSide.opacity = 1.0;
-        MAT.latticeSide.needsUpdate = true;
+        setSideWalls(1);
         MAT.globeCabinet.opacity = 0.85;
         setState('shell-btn', '外牆', '完整');
     } else {
@@ -3711,7 +3485,7 @@ function bakeStaticMeshes() {
     const roots = new Set([
         ...Object.values(groups), wheelRotor, shuHengPivot, tianTiaoRod, tianHengPivot, leftLockPivot, rightLockPivot,
         horizDriveShaft, tianZhuRotor, midBranchShaft, upperSlantShaft, pagodaCentralRotor,
-        f1HandbellArm, f1DrumArm, f1BellArm, globeRotor, sanChenRotor, siYouRotor, sightTubePivot, roofRidgeCap,
+        globeRotor, sanChenRotor, siYouRotor, sightTubePivot, roofRidgeCap,
         ...roofPanelsL.map(p => p.grp), ...roofPanelsR.map(p => p.grp)
     ]);
     scene.updateMatrixWorld(true);
@@ -3721,7 +3495,7 @@ function bakeStaticMeshes() {
         const buckets = new Map();
         const walk = node => node.children.forEach(c => {
             if (roots.has(c)) return;
-            if (c.isMesh && !c.isInstancedMesh && c.material.isMeshStandardMaterial && !c.material.vertexColors) {
+            if (c.isMesh && !c.isInstancedMesh && !c.userData.keep && c.material.isMeshStandardMaterial && !c.material.vertexColors) {
                 const key = [c.material.uuid, c.castShadow, c.receiveShadow].join();
                 if (!buckets.has(key)) buckets.set(key, []);
                 buckets.get(key).push(c);
@@ -3731,9 +3505,9 @@ function bakeStaticMeshes() {
         walk(root);
         buckets.forEach(list => {
             if (list.length < 2) return;
-            const wood = list[0].material === MAT.timberWarm || list[0].material === MAT.timberDark || list[0].material === MAT.roofBoard;
+            const wood = [MAT.timberWarm, MAT.timberDark, MAT.redLacquer].includes(list[0].material);
             const parts = list.map((mesh, k) => {
-                if (wood && mesh.geometry.type === 'BoxGeometry') woodGrainUV(mesh.geometry, k);
+                if (wood && /^(Box|Cylinder)Geometry$/.test(mesh.geometry.type)) woodGrainUV(mesh.geometry, k);
                 const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
                 return g.applyMatrix4(m.multiplyMatrices(inv, mesh.matrixWorld));
             });
@@ -3756,6 +3530,14 @@ function bakeStaticMeshes() {
 
 // 木料依實際尺寸貼木紋，紋路順著長邊走；否則長柱的紋理會被拉糊
 function woodGrainUV(geo, seed) {
+    if (geo.type === 'CylinderGeometry') { // 圓料：紋路順著軸，頂面用平面座標
+        const { radiusTop, height, radialSegments } = geo.parameters, p = geo.attributes.position, uv = geo.attributes.uv, side = (radialSegments + 1) * 2;
+        for (let i = 0; i < p.count; i++) {
+            if (i < side) uv.setXY(i, uv.getY(i) * height / 2.4 + seed * 0.37, uv.getX(i) * Math.max(1, Math.round(2 * Math.PI * radiusTop / 0.6)) * 0.5);
+            else uv.setXY(i, p.getX(i) / 2.4 + seed * 0.37, p.getZ(i) / 0.8 + seed * 0.61);
+        }
+        return;
+    }
     const { width, height, depth } = geo.parameters, size = [width, height, depth];
     const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) {
@@ -3774,23 +3556,13 @@ function setupTextureQuality() {
 
 // 給金屬一個可反射的環境（暖色天光、冷色側光），不然青銅和鐵只會是黑的
 function setupEnvironment() {
-    const env = new THREE.Scene();
-    const add = (color, w, h, x, y, z) => {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
-        m.material.color.multiplyScalar(2.2);
-        m.position.set(x, y, z);
-        m.lookAt(0, 0, 0);
-        env.add(m);
-    };
-    env.background = new THREE.Color(0x2a3038);
-    add(0xfff0d0, 9, 9, 3, 9, 4);
-    add(0xffe2b0, 5, 9, 10, 2, 3);
-    add(0x9cc8ea, 5, 9, -10, 3, -4);
-    add(0xd8c8b0, 8, 3, 0, 2, 10);
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(env, 0.03).texture;
-    pmrem.dispose();
-    Object.values(MAT).forEach(m => { m.envMapIntensity = m.metalness > 0.5 ? 0.32 : 0.06; });
+    const tex = realTexture('env.webp', true, false, () => {
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromEquirectangular(tex).texture;
+        pmrem.dispose();
+    });
+    Object.values(MAT).forEach(m => { m.envMapIntensity = m.metalness > 0.5 ? 1.15 : 0.35; });
 }
 
 // =========================================================================
@@ -3823,7 +3595,8 @@ function initMasterApp() {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.0;
+    renderer.outputEncoding = THREE.sRGBEncoding;
     container.appendChild(renderer.domElement);
     renderer.domElement.addEventListener('webglcontextlost', e => {
         e.preventDefault();
@@ -3835,10 +3608,10 @@ function initMasterApp() {
 
     // 3. 博物館深空星夜與古建暖金立體打光
     setupEnvironment();
-    scene.add(new THREE.AmbientLight(0xe4ebf5, 0.42));
-    scene.add(new THREE.HemisphereLight(0xfff1d6, 0x141a24, 0.48));
+    scene.add(new THREE.AmbientLight(0xe4ebf5, 0.22));
+    scene.add(new THREE.HemisphereLight(0xfff1d6, 0x2a2018, 0.34));
 
-    const mainKeyLight = new THREE.DirectionalLight(0xffeed4, 1.48);
+    const mainKeyLight = new THREE.DirectionalLight(0xffeed4, 1.25);
     mainKeyLight.position.set(12, 22, 15);
     mainKeyLight.castShadow = true;
     mainKeyLight.shadow.mapSize.width = 2048;
@@ -3854,12 +3627,12 @@ function initMasterApp() {
     scene.add(mainKeyLight);
 
     // 後側樞輪室青藍冷色背輪廓光 + 塔內五層司辰輪與渾象暖琥珀展櫃內燈
-    const rearRimLight = new THREE.DirectionalLight(0x7dd3fc, 0.65);
+    const rearRimLight = new THREE.DirectionalLight(0xbfd8ee, 0.42);
     rearRimLight.position.set(-12, 12, -14);
     scene.add(rearRimLight);
 
-    const pagodaInnerWarm = new THREE.PointLight(0xffb85c, 1.15, 12);
-    pagodaInnerWarm.position.set(-0.6, 3.2, 2.2);
+    const pagodaInnerWarm = new THREE.PointLight(0xffc98a, 0.55, 12);
+    pagodaInnerWarm.position.set(-0.6, 3.2, 3.4);
     scene.add(pagodaInnerWarm);
 
     const globeInnerGlow = new THREE.PointLight(0xffd28a, 0.95, 10);
@@ -3891,6 +3664,8 @@ function initMasterApp() {
     buildSystem5_GlobeAndArmillary();
 
     bakeStaticMeshes();
+    linearizeColors();
+    loadRealTower();
     applyShellMode();
     initHotspots();
     bindUIEvents();

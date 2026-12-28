@@ -6,6 +6,9 @@
 
 - 史實依據：蘇頌《新儀象法要》（四庫全書本）。哪些照原書、哪些簡化，寫在網頁的說明裡；建築外觀是示意，不是復原圖。
 - 3D 繪圖：Three.js r128（MIT，見 `vendor/three.LICENSE`）
+- 模型解壓縮：meshoptimizer（MIT，見 `vendor/meshoptimizer.LICENSE`）
+- 木紋與環境光：[Poly Haven](https://polyhaven.com)（CC0）
+- 塔身與木閣用 Blender 建模、預先算好光影；木人、青銅龍柱、飛鳥浮雕是 AI 生成的造型，不是掃描，也不是文物照片
 - 恆星與中國星官資料：d3-celestial（BSD-3-Clause，見 `vendor/d3-celestial.LICENSE`）
 
 純靜態網頁，沒有建置步驟，也不連外部網站。
