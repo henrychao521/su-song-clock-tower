@@ -147,7 +147,7 @@ function updatePlay(into) {
             // 逢時初、時正看第二層的時辰牌，其餘看第三層的刻牌
             const hour = ke % 4 === 0;
             if (follow) hour ? flyClose([0, 4.06, 3.75], [0, 3.95, 1.4]) : flyClose([0, 3.1, 3.45], [0, 2.98, 1.45]);
-            setText('ck-next', hour ? `第二層木人捧出「${SHICHEN_24[ke / 4]}」牌` : `第三層木人捧出「${KE_NAMES[ke % 4]}」牌`);
+            setText('ck-next', hour ? `第二層木人捧出「${SHICHEN_24[ke / 4]}」牌` : `第三層木人捧出「${Math.floor(ke / 4) % 2 ? '初' : '正'}${KE_NAMES[ke % 4]}」牌`);
         }
         if (part === 'strike') setText('ck-next', door.text);
     }
