@@ -1321,7 +1321,7 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
             }
             if (idx < 4) {
                 const col = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.82, 8), MAT.timberWarm);
-                col.position.set(r - 0.06, 0.44, 0.14);
+                col.position.set(PAGODA_WHEEL_R - 0.32, 0.44, 0.14); // 立在木人後面，轉到門口時才不會遮住牌子
                 holder.add(col);
             }
         }
