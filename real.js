@@ -165,7 +165,8 @@ function setSideWalls(opacity) {
 
 async function loadRealTower() {
     try {
-        const big = renderer.capabilities.maxTextureSize >= 8192 && window.devicePixelRatio > 1 ? '' : '_half';
+        const lite = /[?&]lite\b/.test(location.search); // 記憶體不夠時用小貼圖
+        const big = !lite && renderer.capabilities.maxTextureSize >= 8192 && window.devicePixelRatio > 1 ? '' : '_half';
         const load = f => new Promise((ok, no) => {
             const l = new THREE.GLTFLoader();
             l.setMeshoptDecoder(MeshoptDecoder);
