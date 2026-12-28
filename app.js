@@ -1296,7 +1296,7 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
 
             const plq = new THREE.Mesh(plaqueGeos[pIdx], MAT.plaqueAtlas);
             plq.scale.setScalar(0.7);
-            plq.position.set(0, 0.262, 0.085);
+            plq.position.set(0, 0.208, 0.092); // 捧在胸前，不遮臉
             fig.add(plq);
             pagodaCentralRotor.add(fig);
         }
