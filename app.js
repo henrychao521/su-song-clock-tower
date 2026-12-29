@@ -3516,6 +3516,10 @@ function bindUIEvents() {
     });
     on('shell-btn', () => { shellMode = (shellMode + 1) % 3; applyShellMode(); });
     on('roof-btn', () => { roofOpen = !roofOpen; syncRoofBtn(); });
+    if (document.getElementById('quality-btn')) {
+        setState('quality-btn', '畫質', { low: '流暢', mid: '標準', high: '精緻' }[Quality.choice] || '自動');
+        on('quality-btn', () => Quality.choose({ auto: 'low', low: 'high' }[Quality.choice] || 'auto'));
+    }
     on('flow-btn', () => {
         showFlowAndLabels = !showFlowAndLabels;
         setState('flow-btn', '標示', showFlowAndLabels ? '開' : '關');
@@ -3669,13 +3673,15 @@ function initMasterApp() {
 
     camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 150);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: !Quality.software, alpha: true, powerPreference: 'high-performance' });
     renderer.setSize(w, h);
     // 手機螢幕小，用到 3 倍；大螢幕 2 倍就夠
     const dpr = Math.max(1.5, window.devicePixelRatio || 1); // 一般螢幕也多取樣，邊緣較細
-    renderer.setPixelRatio(Math.min(dpr, w * h * dpr * dpr < 6e6 ? 3 : 2));
+    const fullRatio = Math.min(dpr, w * h * dpr * dpr < 6e6 ? 3 : 2);
+    renderer.setPixelRatio(Quality.pixelRatio(fullRatio));
     setupTextureQuality();
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = Quality.tier !== 'low';
+    renderer.shadowMap.autoUpdate = Quality.tier === 'high';
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
@@ -3729,6 +3735,7 @@ function initMasterApp() {
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
+    floor.name = 'floor';
     scene.add(floor);
 
     const compassRing = new THREE.Mesh(
@@ -3748,6 +3755,12 @@ function initMasterApp() {
 
     bakeStaticMeshes();
     linearizeColors();
+    if (Quality.tier === 'low') applyLowMaterials();
+    Quality.onChange = (from, to) => {
+        renderer.setPixelRatio(Quality.pixelRatio(fullRatio));
+        renderer.shadowMap.autoUpdate = false;
+        if (to === 'low' && from !== 'low') { applyLowMaterials(); loadRealTower(); }
+    };
     loadRealTower();
     applyShellMode();
     initHotspots();
@@ -3772,6 +3785,7 @@ function initMasterApp() {
 
 let stopped = false;
 let frameSeconds = 0;
+let shadowTick = 0;
 function animateMaster() {
     if (stopped) return;
     try {
@@ -3781,7 +3795,10 @@ function animateMaster() {
         orbitCtrl.update(dt);
         updateMasterSimulation(dt);
         updateHotspots();
+        // 標準級每三格才重畫一次陰影
+        if (Quality.tier === 'mid' && ++shadowTick % 3 === 0) renderer.shadowMap.needsUpdate = true;
         renderer.render(scene, camera);
+        if (realReady.done) Quality.frame(raw);
         requestAnimationFrame(animateMaster);
     } catch (err) {
         stopped = true;

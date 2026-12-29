@@ -119,6 +119,14 @@ function realDragon(height, flip) {
 // 光影已經算在光照圖裡，即時光只留一點反光
 function bakedMaterial(name, lightMap, intensity) {
     const stone = name === 'stone';
+    if (Quality.tier === 'low') { // 光照圖本來就算好了，直接貼上，不必再算燈光
+        const b = new THREE.MeshBasicMaterial({
+            color: stone ? new THREE.Color(1, 1, 1) : new THREE.Color(...REAL_TINT[name]),
+            map: realTexture(stone ? 'stone.webp' : 'wood_diff.webp', true), vertexColors: true, lightMap, lightMapIntensity: intensity
+        });
+        if (!stone) b.onBeforeCompile = h => { h.fragmentShader = h.fragmentShader.replace('#include <map_fragment>', DESAT); };
+        return b;
+    }
     const m = new THREE.MeshStandardMaterial({
         color: stone ? new THREE.Color(1, 1, 1) : new THREE.Color(...REAL_TINT[name]),
         map: realTexture(stone ? 'stone.webp' : 'wood_diff.webp', true),
@@ -163,10 +171,12 @@ function setSideWalls(opacity) {
     sideMaterials.forEach(m => { m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity === 1; m.needsUpdate = true; });
 }
 
+const placedNodes = []; // 換成精簡模型時要先拿掉舊的
 async function loadRealTower() {
     try {
+        const low = Quality.tier === 'low', dir = low ? 'lite/' : '';
         const lite = /[?&]lite\b/.test(location.search); // 記憶體不夠時用小貼圖
-        const big = !lite && renderer.capabilities.maxTextureSize >= 8192 && window.devicePixelRatio > 1 ? '' : '_half';
+        const big = !lite && Quality.tier === 'high' && renderer.capabilities.maxTextureSize >= 8192 && window.devicePixelRatio > 1 ? '' : '_half';
         const load = f => new Promise((ok, no) => {
             const l = new THREE.GLTFLoader();
             l.setMeshoptDecoder(MeshoptDecoder);
@@ -174,7 +184,7 @@ async function loadRealTower() {
         });
         const [lmk, gltf, fig, figXs, striker, dragon] = await Promise.all([
             fetch(REAL_DIR + 'lmk.json').then(r => r.json()),
-            load('tower.glb'), load('fig_lo.glb'), load('fig_xs.glb'), load('striker.glb'), load('dragon.glb').catch(() => null)
+            load(dir + 'tower.glb'), load(dir + 'fig_lo.glb'), load(dir + 'fig_xs.glb'), load(dir + 'striker.glb'), load(dir + 'dragon.glb').catch(() => null)
         ]);
         const geometryOf = g => { let geo; g.scene.traverse(o => { if (o.isMesh) geo = o.geometry; }); return geo; };
         const figGeo = { fig_lo: geometryOf(fig), fig_xs: geometryOf(figXs) };
@@ -185,6 +195,7 @@ async function loadRealTower() {
             // 木人站在閣內陰影裡，自己帶一點光才看得清楚
             mesh.material.emissiveMap = mesh.material.map; mesh.material.emissive.setRGB(...FIG_COLOR[robe]).multiplyScalar(.42);
             mesh.material.userData.linear = true;
+            if (low) mesh.material = cheapMaterial(mesh.material);
         });
         strikerMeshes.forEach(m => { m.geometry = geometryOf(striker); });
         if (dragon) dragonMeshes.forEach(m => { m.geometry = geometryOf(dragon); });
@@ -194,6 +205,8 @@ async function loadRealTower() {
             if (side) sideMaterials.push(m);
             return m;
         })());
+        placedNodes.splice(0).forEach(o => { o.parent.remove(o); o.traverse(c => { if (c.isMesh) c.geometry.dispose(); }); });
+        sideMaterials.length = 0;
         gltf.scene.updateMatrixWorld(true);
         gltf.scene.children.slice().forEach(node => {
             const name = node.name;
@@ -207,6 +220,7 @@ async function loadRealTower() {
             node.traverse(o => {
                 if (!o.isMesh) return;
                 o.material = material(o.material.name.split('.')[0], atlas, side);
+                o.userData.baked = true;
                 o.castShadow = name === 'core';
                 o.receiveShadow = false;
             });
@@ -214,6 +228,7 @@ async function loadRealTower() {
             if (seg) node.position.set(-(seg[1] === 'L' ? -1 : 1) * 0.04, -(ROOF_EAVE_Y + 0.76), 0);
             if (name === 'roofRidge') node.position.set(0, -(ROOF_EAVE_Y + 0.85), 0);
             parent.add(node);
+            placedNodes.push(node);
         });
         setSideWalls(sideOpacity);
         realReady.done = true;

@@ -44,7 +44,7 @@ h1{font-size:18px;line-height:1.3}
 .presets::-webkit-scrollbar{display:none}
 .presets button{flex:1 0 auto;background:none;border-color:transparent}
 .controls{padding:6px}
-.btns{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .btns button{padding:0 2px;font-size:13px}
 #play-btn{background:#8f2f22;border-color:#c26a55}
 .btns #audio-btn[aria-pressed=true],.btns #roof-btn[aria-pressed=true],.btns #flow-btn[aria-pressed=true]{background:rgba(212,168,83,.24);border-color:var(--gold);color:var(--pale);font-weight:400}
@@ -73,11 +73,11 @@ dialog form{margin-top:18px}
   #top-ui{left:14px;top:14px;right:auto;width:370px}
   #hud-drawer{max-height:calc(100vh - 250px)}
   #bottom-ui{left:50%;right:auto;transform:translateX(-50%);width:min(920px,calc(100vw - 28px));bottom:12px}
-  .btns{grid-template-columns:repeat(7,1fr)}
+  .btns{grid-template-columns:repeat(8,1fr)}
 }
 @media (max-height:480px){ /* 手機橫放 */
   #top-ui{right:auto;width:min(330px,42vw)}#hud-drawer{max-height:34vh}
-  button{min-height:34px}.btns{grid-template-columns:repeat(7,1fr)}
+  button{min-height:34px}.btns{grid-template-columns:repeat(8,1fr)}
   .presets,.controls{padding:3px}
 }
 #about-title:focus{outline:none}
@@ -92,3 +92,6 @@ dialog form{margin-top:18px}
 #hud-header{gap:8px}
 @media (max-height:480px){#to-clock{min-height:34px}}
 @media (max-height:480px){#hud-drawer{max-height:25vh}.credit{line-height:20px}}
+
+.gpu-tip{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;width:max-content;max-width:min(560px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px;border:1px solid #6b5a34;border-radius:10px;background:#14181f;color:#f1ead9;font-size:15px;line-height:1.6}
+.gpu-tip button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#d4a94e;color:#1a1408;font:inherit;cursor:pointer}
