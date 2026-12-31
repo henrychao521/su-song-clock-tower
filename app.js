@@ -60,6 +60,24 @@ class SongPercussionAudio {
             });
         }
     }
+    playGong() { // 金鉦：清亮、帶一點沙聲的銅鑼
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const t0 = this.ctx.currentTime;
+        [523, 789, 1187, 1622].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = freq;
+            g.gain.setValueAtTime(0.0008, t0);
+            g.gain.exponentialRampToValueAtTime(0.16 / (i + 1), t0 + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + 1.1 - i * 0.18);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 1.15);
+        });
+    }
     playDrum() {
         if (!this.enabled) return;
         this.unlock();
@@ -263,7 +281,7 @@ const SHICHEN_24 = [
     '子正','丑初','丑正','寅初','寅正','卯初','卯正','辰初','辰正','巳初','巳正','午初',
     '午正','未初','未正','申初','申正','酉初','酉正','戌初','戌正','亥初','亥正','子初'
 ];
-const KE_NAMES = ['初刻', '一刻', '二刻', '三刻'];
+const KE_NAMES = ['初刻', '一刻', '二刻', '三刻', '四刻'];
 
 const TARGET_STARS = {
     antares:    { name: '心宿二(大火)', raDeg: 245, decDeg: -26.0, color: 0xff6b4a },
@@ -273,12 +291,13 @@ const TARGET_STARS = {
 };
 
 const PRESET_INFO = {
-    panorama: { title: '一個水輪，帶動三件事', desc: '塔後的樞輪被水推著一格一格轉，動力經天柱分成三路：下層木閣報時、中層渾象演示星空、上層渾儀跟著天體轉。蘇頌在元祐元年（1086）受命籌劃，和韓公廉一起完成。' },
+    panorama: { title: '一個水輪，帶動三件事', desc: '塔後的樞輪被水推著一格一格轉，動力先傳到天柱，再分成兩路：一路往上帶動渾儀，一路推動機輪。機輪讓木人報時，軸頂的天輪再帶動渾象。蘇頌在元祐元年（1086）受命籌劃，和韓公廉一起完成。' },
     lowAngle: { title: '從左前方抬頭看', desc: '站在塔前往上看，五層木閣的出簷一層疊一層，門窗後面是一圈圈舉著牌子的報時木人。' },
-    escapement: { title: '水怎麼變成「一格一格」', desc: '受水壺裝滿以前，樞輪被天鎖擋住。水一滿，壺往下壓，撥開關舌、拉動天條，天衡抬起左天鎖，樞輪放過一格；右天鎖同時防止輪子倒轉。按「走一格」慢慢看。' },
-    tianzhu: { title: '天柱：把動力送上三層樓', desc: '樞輪的橫軸推動直立的天柱，天柱再分別帶動下層機輪、中層渾象和上層渾儀。模型的齒數比原書少，但三路轉速一致：都是九十六格轉一圈。' },
-    pagoda: { title: '五層木閣：看得到也聽得到的鐘', desc: '第一層三個門，時初搖鈴、刻至擊鼓、時正扣鐘。第二層木人報時初與時正，第三層報刻，第四、五層管夜裡的金鉦和更籌。' },
-    globe: { title: '渾象：放在室內的星空', desc: '球面畫了二十八宿、赤道和黃道，紅圈代表地平線。原書把下半球藏在木櫃裡，這裡把櫃子畫成透明，方便看見整顆球。它和天空同步轉，陰天也能知道現在哪些星在天上。' },
+    escapement: { title: '水怎麼變成「一格一格」', desc: '格叉托住受水壺，等水裝滿。水夠重了，格叉落下，壺側的鐵撥牙擊開關舌，拉動天條；天衡抬起天關和左天鎖，樞輪放過一斗。右天鎖防止輪子倒轉。按「走一斗」慢慢看。' },
+    lift: { title: '昇水：用過的水再送上去', desc: '水從受水壺倒進退水壺，流到昇水下壺。人在北邊的木閣上轉動河車，下輪把水舀到上壺，上輪再舀到最高的天河，往東流進天池，經渴烏到平水壺。平水壺的水面固定，注入受水壺的快慢才會一致。' },
+    tianzhu: { title: '天柱：把動力送上三層樓', desc: '樞輪軸南端的地轂撥動天柱下輪。天柱中輪推動機輪，機輪軸頂的天輪再帶動渾象；天柱上輪經過天轂帶動渾儀。樞輪轉五十圈，木人輪、渾象和渾儀剛好各轉一圈。' },
+    pagoda: { title: '五層木閣：看得到也聽得到的鐘', desc: '第一層三個門，時初東門搖鈴、刻至中門擊鼓、時正西門扣鐘。第二層木人報時初與時正，第三層九十六人報刻，第四層夜裡擊金鉦，第五層報更籌，所以第五層的木人只排在日落到日出這一段。' },
+    globe: { title: '渾象：放在室內的星空', desc: '球面畫了二十八宿、赤道和黃道，外圍那一圈木框代表地平線。原書把下半球藏在木櫃裡，這裡把櫃子畫成透明，方便看見整顆球。它和天空同步轉，陰天也能知道現在哪些星在天上。' },
     armillary: { title: '渾儀：瞄準天體的儀器', desc: '外層六合儀固定不動，中層三辰儀跟著天轉，內層四游儀夾著望筒，可以對準目標。屋頂木板能拆開，觀測時才不會擋住天空。' }
 };
 
@@ -312,15 +331,29 @@ const BUCKET_COUNT = 36;
 const STEP_ANGLE = (Math.PI * 2) / BUCKET_COUNT; // 每次開鎖 10°
 
 // 系統三：左側貫穿三層的木製「天柱」與三級分支座標
-// 設天柱位於 X = -1.92, Z = 0.0，與中央報時輪閣立軸 (0, Y, 0) 距離恰為 1.92m
-// 下層嚙合：天柱小輪 Z3=16 (m=0.048, R3=0.384) + 晝夜機輪 Z4=64 (m=0.048, R4=1.536) => 0.384 + 1.536 = 1.920m 外嚙合
-const TIANZHU_X = -1.92;
-const TIANZHU_Z = 0.0;
-const DAY_NIGHT_Y = 2.48;     // 左側醒目水平金屬齒輪高度
+// 天柱立在樞輪正南：樞輪軸南端的地轂直接撥天柱下輪（《新儀象法要》卷下）
+const TIANZHU_X = WHEEL_X;
+const DAY_NIGHT_Y = 4.87;     // 撥牙機輪在五層木人輪之上、木閣屋頂之下
+const GEAR = { jiR: 1.655, midR: 1.655 / 12, lowR: 0.38, diguR: 0.38 * 12 / 50 }; // 機輪 144 牙、天柱中輪 12、天柱下輪 50、地轂 12
+const TIANZHU_Z = -Math.sqrt((GEAR.jiR + GEAR.midR) ** 2 - WHEEL_X ** 2);
+// 一晝夜一百刻，機輪六百牙：六牙一刻、二十五牙是半個時辰（時初到時正），都是原書的數字。
+// 樞輪每刻放過幾斗原書沒有明寫，採土屋榮夫 1993 年的復原設計值 18 斗：一牙三斗、一晝夜 1800 斗、樞輪 50 圈。
+const STEPS_PER_KE = 18, KE_PER_DAY = 100, STEPS_PER_HALF = 75, STEPS_PER_DAY = 1800;
+const mod = (a, n) => ((a % n) + n) % n;
+// 某一斗落在哪個時初／時正（half）、之後第幾刻（sub，0 是時初或時正本身）、那一刻已經過幾斗（into）
+function keAt(step) {
+    const n = mod(step, STEPS_PER_DAY), half = Math.floor(n / STEPS_PER_HALF), r = n % STEPS_PER_HALF, sub = Math.floor(r / STEPS_PER_KE);
+    return { half, sub, into: r % STEPS_PER_KE, len: sub === 4 ? STEPS_PER_HALF - 4 * STEPS_PER_KE : STEPS_PER_KE };
+}
+const isReport = step => keAt(step).into === 0;
+const nextReport = step => { const k = keAt(step); return step - k.into + k.len; };
+const strikeKind = step => { const k = keAt(step); return k.sub ? 'drum' : k.half % 2 ? 'handbell' : 'bell'; };
 
 // 系統四：下層五層報時輪閣座標（中央立軸 X=0, Z=0；正面五層斗拱木閣 Z = +2.38）
 const PAGODA_LEVELS_Y = [0.95, 1.82, 2.75, 3.65, 4.48]; // F5(底) -> F4 -> F3(密集綠衣環) -> F2 -> F1(頂層三門鐘鼓鉦)
 const PAGODA_WHEEL_R = 1.52;
+// 各層木輪直徑（由下往上）：夜漏司辰輪八尺、金鉦輪六尺七寸、報刻輪七尺二寸、初正輪七尺三寸、鐘鼓輪六尺七寸
+const TIER_R = [8.0, 6.7, 7.2, 7.3, 6.7].map(d => d / 2 * 0.40);
 const DOOR_X = 0.4545, DOOR_Z = 1.80; // 頂層三門的間距與木人站位
 const FACADE_Z = 1.78;         // 木閣正面牆的位置，緊貼在木輪前方
 
@@ -346,8 +379,7 @@ let explodeCurrent = 0;
 
 let cycleProgress = 0;
 let stepCount = 0;            // 累計步進次數
-let baseWheelRad = 0;         // 樞輪基準轉角
-let shichenStepOffset = 48;   // 預設對應「午正初刻」(48 / 96)
+let shichenStepOffset = 50;   // 單位是刻，預設午正（一百刻的第五十刻）
 let targetJumpOffset = null;
 let skyOffset = 0;             // 時鐘頁依日期設定，互動頁維持夏至
 let torquePulse = 0;
@@ -357,7 +389,8 @@ let currentAimRA = 90;
 let currentAimPD = 66.43;
 
 // 擊樂揮臂計時器
-const strikeTimers = { handbell: 0, drum: 0, bell: 0 };
+const strikeTimers = { handbell: 0, drum: 0, bell: 0, gong: 0 };
+let f4GongArm;
 
 // 總裝模組化群組（支援全塔立體 CAD 爆炸分解）
 const groups = {
@@ -367,6 +400,7 @@ const groups = {
     shellFrontWings: new THREE.Group(),   // 正面左右兩翼十字格眼木障牆 (+Z 兩翼，還原《新儀象法要》原圖)
     shellRearWall: new THREE.Group(),     // 後側格眼隔牆 (-Z)
     slidingRoof: new THREE.Group(),       // 頂層九段式活動板屋 (+Y 分解)
+    waterLift: new THREE.Group(),         // 昇水上下輪、河車、天河
     rearWaterwheel: new THREE.Group(),    // 後側樞輪、天池平水壺與天衡擒縱架 (-Z 分解)
     leftTianZhu: new THREE.Group(),       // 左側木製天柱與三層實齒傳動系 (-X 分解)
     pagodaWheels: new THREE.Group(),      // 下層中央五層司辰木人輪
@@ -384,11 +418,11 @@ const groups = {
 // 動態機械組件參考
 let wheelRotor, bucketWaterInstanced;
 const bucketDummy = new THREE.Object3D();
-let shuHengPivot, tianHengPivot, tianTiaoRod, leftLockPivot, rightLockPivot;
+let shuHengPivot, guanShePivot, tianHengPivot, tianTiaoRod, leftLockPivot, rightLockPivot, tianGuanHang;
 let shuQuanHang, tianQuanHang, lockChain; // 配重的吊索，與天衡提起左天鎖的鐵鏈
 let waterDropPoints, splashPoints;
 
-let horizDriveShaft, tianZhuRotor, midBranchShaft, upperSlantShaft;
+let horizDriveShaft, tianZhuRotor, tianAxisShaft, upperSlantShaft;
 let pagodaCentralRotor;
 let f1HandbellArm, f1DrumArm, f1BellArm;
 const strikeInst = {};         // 會擺動的鐘與鈴
@@ -410,8 +444,9 @@ const HOTSPOTS = [
     { id: 'armillary',  label: '活動屋頂', color: '#f3cf82', pos: new THREE.Vector3(2.2, 12.2, 1.2),  grp: 'slidingRoof' },
     { id: 'armillary',  label: '渾儀', color: '#4db6ac', pos: new THREE.Vector3(1.15, 10.7, 0.8), grp: 'upperSanChen' },
     { id: 'globe',      label: '渾象', color: '#c084fc', pos: new THREE.Vector3(1.05, 7.2, 0.9),  grp: 'midGlobeSphere' },
-    { id: 'tianzhu',    label: '天柱', color: '#38bdf8', pos: new THREE.Vector3(TIANZHU_X, 4.8, 0.4), grp: 'leftTianZhu' },
+    { id: 'tianzhu',    label: '天柱', color: '#38bdf8', pos: new THREE.Vector3(TIANZHU_X, 4.2, TIANZHU_Z), grp: 'leftTianZhu' },
     { id: 'pagoda',     label: '報時木閣', color: '#10b981', pos: new THREE.Vector3(0.0, 2.95, 2.0), grp: 'pagodaFacade' },
+    { id: 'lift',       label: '昇水', color: '#60a5fa', pos: new THREE.Vector3(2.3, 5.0, WHEEL_Z - 1.4), grp: 'rearWaterwheel' },
     { id: 'escapement', label: '樞輪與擒縱', color: '#f97316', pos: new THREE.Vector3(1.85, 4.6, WHEEL_Z), grp: 'rearWaterwheel' }
 ];
 const hotspotDOMs = [];
@@ -530,7 +565,7 @@ function genPlaqueAtlasTexture() {
     const cw = 512 / PLAQUE_COLS, ch = 768 / PLAQUE_ROWS;
     const texts = [
         ...SHICHEN_24,
-        '初初刻','初一刻','初二刻','初三刻','正初刻','正一刻','正二刻','正三刻',
+        '初一刻','初二刻','初三刻','初四刻','正一刻','正二刻','正三刻','正四刻',
         '一更','二更','三更','四更','五更','日入','昏','待旦','曉','日出'
     ];
 
@@ -846,6 +881,168 @@ function hangWeight(lever, x, drop, r0, r1, h) {
     return g;
 }
 
+// 擒縱各軸的位置，都以樞輪軸心為原點
+const ESC = {
+    fork: [2.77, 0.10], she: [2.82, -0.16], tiao: [-0.20, 0.027],
+    heng: [1.75, 2.80], tiaoArm: 0.87, guanArm: 1.575, chainArm: 0.75,
+    lock: [1.978, 2.121], lockTip: [0.926, 2.203]
+};
+// 一斗的動作：回傳樞輪轉過的比例、格叉、關舌的角度（弧度）與右天鎖抬起的角度
+function escapementPose(p) {
+    const ease = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+    const creep = 0.25;                                   // 格叉落下時，樞輪先沉 2.5°，被天關擋住
+    let wheel = 0, fork, she;
+    if (p < 0.48) { fork = 0.03 * p / 0.48; she = 0; }
+    else if (p < 0.56) { const t = ease((p - 0.48) / 0.08); wheel = creep * t; fork = 0.03 + 0.20 * t; she = 0.12 * t; }
+    else if (p < 0.63) { const t = ease((p - 0.56) / 0.07); wheel = creep; fork = 0.23; she = 0.12 + 0.63 * t; }
+    else {
+        const t = (p - 0.63) / 0.22;
+        wheel = t < 1 ? creep + (1 - creep) * (1 - Math.pow(1 - t, 2.6)) : 1;
+        fork = t < 0.45 ? 0.23 + 0.39 * ease(t / 0.25) : 0.62 * (1 - ease((t - 0.45) / 0.40));
+        she = 0.75 * (1 - ease((t - 0.55) / 0.75));
+    }
+    const pawl = 0.14 * ease((wheel - 0.45) / 0.22) * (1 - ease((wheel - 0.84) / 0.08));
+    const drop = ESC.tiao[1] - (ESC.tiao[1] * Math.cos(she) - ESC.tiao[0] * -Math.sin(she));
+    return { wheel, fork, she, pawl, drop, heng: Math.asin(drop / ESC.tiaoArm) };
+}
+
+// 水從哪裡來：退水壺→昇水下壺→昇水下輪→昇水上壺→昇水上輪→天河→天池→渴烏→平水壺→渴烏→受水壺
+// 天池、平水壺在樞輪東側，平水壺在天池之南；昇水上輪和河車同軸，河車的撥牙推下輪的距，兩輪轉向相反
+const LIFT = { upX: 1.50, upY: 3.80, lowX: 2.89, lowY: 1.65, upZ: WHEEL_Z - 1.22, cheZ: WHEEL_Z - 1.72, lowZ: WHEEL_Z - 1.96, r: 1.22, pitch: Math.hypot(1.39, 2.15) / 2, flatX: 3.78, poolX: 3.62, poolZ: WHEEL_Z - 0.98 };
+let liftUpper, liftLower;
+// 河車在接觸方向 δ 上，下輪的距要落在牙縫中：下輪相位＝δ＋π＋半齒－（牙相位）
+const LIFT_PHASE = (() => { const d = Math.atan2(LIFT.lowY - LIFT.upY, LIFT.lowX - LIFT.upX), p = Math.PI / 8; return mod(d + Math.PI + p / 2 + (d % p), p); })();
+function buildWaterLift() {
+    let part = ''; // 零件歸屬，檢查有沒有互相穿過時用
+    const add = (parent, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.name = part; m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+    // 開口水槽：底板加四片側板，水面在邊緣下方
+    // open 是接水的缺口：{ E: true } 整面不做；{ N: [中心, 寬] } 只在那一段開口
+    const tank = (parent, x, y0, z, w, h, d, level, mat = MAT.timberWarm, open = {}) => {
+        const t = 0.05, wy = y0 + h * level;
+        add(parent, bevelBox(w, t, d), mat, x, y0 + t / 2, z);
+        const wall = (side, len, put) => { // put(沿牆位置, 長度, 高, 材質, y)
+            const o = open[side], mid = side === 'E' || side === 'W' ? z : x;
+            if (o === undefined) put(mid, len, h, mat, y0 + h / 2);
+            else {
+                const lo = o === true ? mid - len / 2 : o[0] - o[1] / 2, hi = o === true ? mid + len / 2 : o[0] + o[1] / 2;
+                [[mid - len / 2, lo], [hi, mid + len / 2]].forEach(([p, q]) => { if (q - p > 0.015) put((p + q) / 2, q - p, h, mat, y0 + h / 2); });
+                put((lo + hi) / 2, hi - lo, 0.02, MAT.water, wy);
+            }
+        };
+        [['W', -1], ['E', 1]].forEach(([s, k]) => wall(s, d - 2 * t, (p, l, hh, m, y) => add(parent, m === MAT.water ? new THREE.BoxGeometry(t, hh, l) : bevelBox(t, hh, l), m, x + k * (w - t) / 2, y, p)));
+        [['N', -1], ['S', 1]].forEach(([s, k]) => wall(s, w - 2 * t, (p, l, hh, m, y) => add(parent, m === MAT.water ? new THREE.BoxGeometry(l, hh, t) : bevelBox(l, hh, t), m, p, y, z + k * (d - t) / 2)));
+        [-1, 1].forEach(a => [-1, 1].forEach(b => add(parent, bevelBox(t, h, t), mat, x + a * (w - t) / 2, y0 + h / 2, z + b * (d - t) / 2)));
+        add(parent, new THREE.BoxGeometry(w - 2 * t, 0.02, d - 2 * t), MAT.water, x, wy, z);
+    };
+    const legs = (parent, x, z, w, d, top, n = 2) => {
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => add(parent, bevelBox(0.13, top, 0.13), MAT.timberDark, x + a * w / 2, top / 2, z + b * d / 2));
+        for (let q = 1; q <= n; q++) [-1, 1].forEach(k => {
+            add(parent, bevelBox(w, 0.09, 0.08), MAT.timberWarm, x, top * q / n - 0.05, z + k * d / 2);
+            add(parent, bevelBox(0.08, 0.09, d), MAT.timberWarm, x + k * w / 2, top * q / n - 0.05, z);
+        });
+    };
+    const pipe = (parent, pts, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 24, r, 10), MAT.agedBronze); m.castShadow = true; parent.add(m); };
+    const W = groups.rearWaterwheel, L = groups.waterLift, k = LIFT;
+    W.add(L);
+
+    // 平水壺：在樞輪正東，水面固定，渴烏往西注入受水壺
+    part = '平水壺';
+    legs(W, k.flatX, WHEEL_Z, 0.74, 0.74, 3.50);
+    tank(W, k.flatX, 3.50, WHEEL_Z, 0.90, 0.60, 0.90, 0.78);
+    pipe(W, [[k.flatX - 0.30, 3.80, WHEEL_Z], [k.flatX - 0.52, 3.86, WHEEL_Z], [2.6, 3.78, WHEEL_Z], [2.06, 3.70, WHEEL_Z], [1.99, 3.60, WHEEL_Z]], 0.045);
+    // 天池：在平水壺北側、位置較高
+    part = '天池';
+    legs(W, k.poolX, k.poolZ, 0.94, 0.76, 4.15);
+    tank(W, k.poolX, 4.15, k.poolZ, 1.10, 0.80, 0.98, 0.82);
+    pipe(W, [[k.poolX, 4.50, k.poolZ + 0.34], [k.poolX, 5.02, k.poolZ + 0.42], [k.poolX, 4.95, k.poolZ + 0.62], [k.poolX, 4.30, k.poolZ + 0.88], [k.poolX, 3.90, k.poolZ + 0.92]], 0.045);
+
+    // 受水的水柱
+    const dropGeo = new THREE.BufferGeometry(), dropPos = new Float32Array(28 * 3);
+    for (let i = 0; i < 28; i++) { dropPos[i * 3] = 1.98; dropPos[i * 3 + 1] = 3.58 - i / 28 * 0.36; dropPos[i * 3 + 2] = WHEEL_Z; }
+    dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPos, 3));
+    waterDropPoints = new THREE.Points(dropGeo, new THREE.PointsMaterial({ color: 0x8be9ff, size: 0.08, transparent: true, opacity: 0.88 }));
+    W.add(waterDropPoints);
+
+    // 退水壺在樞輪下，北邊開竅，水流進昇水下壺
+    part = '退水壺';
+    tank(W, WHEEL_X + 0.2, 0.05, WHEEL_Z, 4.4, 0.52, 0.80, 0.70, MAT.timberDark, { N: [1.62, 0.20] });
+    tank(L, 1.62, 0.05, (WHEEL_Z - 0.40 + k.lowZ + 0.39) / 2, 0.30, 0.42, Math.abs(k.lowZ + 0.39 - (WHEEL_Z - 0.40)), 0.86, MAT.timberDark, { N: true, S: true });
+    part = '昇水下壺';
+    tank(L, k.lowX - 0.28, 0.05, k.lowZ, 3.30, 0.80, 0.78, 0.46, MAT.timberDark, { S: [1.62, 0.20] });
+    // 昇水上壺
+    part = '昇水上壺';
+    tank(L, k.upX, 2.20, k.upZ, 2.70, 0.50, 0.42, 0.80, MAT.timberDark);
+    [-1.05, 1.05].forEach(d => add(L, bevelBox(0.13, 2.20, 0.30), MAT.timberDark, k.upX + d, 1.10, k.upZ));
+    // 下輪把水送到西邊，經斜槽流進上壺
+    part = '斜槽';
+    const chute = add(L, bevelBox(0.30, 0.04, 0.36), MAT.timberWarm, k.lowX - 0.31, 2.722, k.upZ - 0.24);
+    chute.rotation.x = 0.06;
+    [-0.14, 0.14].forEach(d => { add(L, bevelBox(0.02, 0.09, 0.36), MAT.timberWarm, k.lowX - 0.31 + d, 2.755, k.upZ - 0.24).rotation.x = 0.06; });
+    part = '天河';
+    add(L, bevelBox(0.50, 0.07, 0.08), MAT.timberDark, 2.50, 2.672, k.upZ - 0.28); // 托住斜槽
+    // 天河：在上輪頂旁邊，往東再折向南，流進天池
+    tank(L, 2.12, 4.96, k.upZ - 0.31, 2.20, 0.20, 0.24, 0.62, MAT.timberWarm, { E: true });
+    tank(L, 3.34, 4.96, k.upZ - 0.205, 0.24, 0.20, 0.45, 0.62, MAT.timberWarm, { W: [k.upZ - 0.31, 0.14], S: true });
+    add(L, new THREE.BoxGeometry(0.14, 0.30, 0.02), MAT.water, 3.34, 4.944, k.upZ + 0.03);
+    [1.10, 2.3].forEach(x => add(L, bevelBox(0.08, 4.96, 0.10), MAT.timberDark, x, 2.48, k.upZ - 0.28));
+
+    // 斜安戽斗的水輪
+    const wheel = (buckets, z) => {
+        const g = new THREE.Group();
+        [-0.10, 0.10].forEach(dz => { const rim = new THREE.Mesh(new THREE.TorusGeometry(k.r - 0.03, 0.035, 10, 72), MAT.timberWarm); rim.position.z = z + dz; rim.castShadow = true; g.add(rim); });
+        add(g, new THREE.CylinderGeometry(0.13, 0.13, 0.30, 18).rotateX(Math.PI / 2), MAT.timberDark, 0, 0, z);
+        for (let i = 0; i < 16; i++) {
+            const a = i / 16 * Math.PI * 2;
+            const sp = add(g, bevelBox(k.r - 0.12, 0.035, 0.045), MAT.timberDark, Math.cos(a) * k.r / 2, Math.sin(a) * k.r / 2, z);
+            sp.rotation.z = a;
+        }
+        for (let i = 0; i < buckets; i++) {
+            const a = i / buckets * Math.PI * 2, b = add(g, openBucketGeometry(0.17, 0.15, 0.24, 0.018), MAT.timberWarm, Math.cos(a) * (k.r + 0.06), Math.sin(a) * (k.r + 0.06), z);
+            b.rotation.z = a + (buckets === 8 ? Math.PI : 0) + 0.35 * (buckets === 8 ? -1 : 1);
+        }
+        return g;
+    };
+    liftUpper = wheel(16, 0);
+    liftUpper.position.set(k.upX, k.upY, k.upZ);
+    L.add(liftUpper);
+    liftLower = wheel(8, 0);
+    liftLower.position.set(k.lowX, k.lowY, k.lowZ);
+    L.add(liftLower);
+    const cheZ = k.cheZ - k.upZ;
+    // 河車：和上輪同軸，外出十六撥牙，北邊有八個手把
+    const che = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.045, 10, 64), MAT.timberWarm);
+    che.position.z = cheZ;
+    liftUpper.add(che);
+    add(liftUpper, new THREE.CylinderGeometry(0.055, 0.055, 1.78, 14).rotateX(Math.PI / 2), MAT.forgedIron, 0, 0, -0.49);
+    for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2;
+        add(liftUpper, bevelBox(0.96, 0.035, 0.04), MAT.timberDark, Math.cos(a) * 0.48, Math.sin(a) * 0.48, cheZ).rotation.z = a;
+        add(liftUpper, bevelBox(0.40, 0.05, 0.06), MAT.agedBronze, Math.cos(a) * (k.pitch - 0.13), Math.sin(a) * (k.pitch - 0.13), cheZ).rotation.z = a;
+        const b = a + LIFT_PHASE;
+        add(liftLower, new THREE.CylinderGeometry(0.028, 0.028, 0.30, 10).rotateX(Math.PI / 2), MAT.forgedIron, Math.cos(b) * (k.pitch - 0.05), Math.sin(b) * (k.pitch - 0.05), (k.cheZ - k.lowZ) / 2 + 0.02);
+        if (i % 2 === 0) add(liftUpper, new THREE.CylinderGeometry(0.024, 0.024, 0.30, 10).rotateX(Math.PI / 2), MAT.timberWarm, Math.cos(a) * 0.62, Math.sin(a) * 0.62, cheZ - 0.17);
+    }
+    add(liftLower, new THREE.CylinderGeometry(0.05, 0.05, 1.10, 14).rotateX(Math.PI / 2), MAT.forgedIron, 0, 0, 0.005);
+    // 軸架
+    part = '上輪軸架';
+    [k.upZ + 0.30, k.upZ - 1.28].forEach(z => [-1, 1].forEach(d => {
+        const leg = add(L, bevelBox(0.11, 3.86, 0.10), MAT.timberDark, k.upX + d * 0.34, 1.90, z);
+        leg.rotation.z = d * 0.16;
+    }));
+    part = '下輪軸架';
+    [k.lowZ - 0.47, k.lowZ + 0.48].forEach(z => [-1, 1].forEach(d => { const leg = add(L, bevelBox(0.11, 1.72, 0.10), MAT.timberDark, k.lowX + d * 0.22, 0.84, z); leg.rotation.z = d * 0.22; }));
+    // 打水的人站的木閣，在最北邊
+    part = '木閣';
+    const deckZ = k.upZ - 1.95, deckX = k.upX - 0.35;
+    add(L, bevelBox(2.30, 0.08, 1.05), MAT.timberWarm, k.upX - 0.35, 2.72, deckZ);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => add(L, bevelBox(0.12, 2.70, 0.12), MAT.timberDark, k.upX - 0.35 + a * 1.05, 1.35, deckZ + b * 0.44));
+    // 三面欄杆，朝河車的一面留空；西邊是上下的梯子
+    [[-1.09, -0.46], [0, -0.46], [1.09, -0.46], [-1.09, 0.46], [1.09, 0.46]].forEach(([a, b]) => add(L, bevelBox(0.07, 0.62, 0.07), MAT.timberDark, deckX + a, 3.06, deckZ + b));
+    [3.05, 3.35].forEach(y => { add(L, bevelBox(2.25, 0.05, 0.05), MAT.timberWarm, deckX, y, deckZ - 0.46); add(L, bevelBox(0.05, 0.05, 0.92), MAT.timberWarm, deckX + 1.09, y, deckZ); });
+    [-0.22, 0.22].forEach(d => { add(L, bevelBox(0.07, 2.95, 0.09), MAT.timberDark, deckX - 1.50, 1.38, deckZ + d).rotation.z = -0.24; });
+    for (let i = 1; i <= 8; i++) { const y = i * 0.31; add(L, bevelBox(0.10, 0.035, 0.44), MAT.timberWarm, deckX - 1.50 + (y - 1.38) * Math.tan(0.24), y, deckZ); }
+}
+
 function buildSystem2_WaterwheelAndEscapement() {
     scene.add(groups.rearWaterwheel);
 
@@ -853,8 +1050,8 @@ function buildSystem2_WaterwheelAndEscapement() {
     [-0.72, 0.72].forEach(zOff => {
         const zPos = WHEEL_Z + zOff;
         [-1, 1].forEach(dir => {
-            const leg = new THREE.Mesh(bevelBox(0.22, 3.4, 0.22), MAT.timberDark);
-            leg.position.set(WHEEL_X + dir * 0.85, 1.85, zPos);
+            const leg = new THREE.Mesh(bevelBox(0.22, 3.64, 0.22), MAT.timberDark);
+            leg.position.set(WHEEL_X + dir * 0.89, 1.737, zPos);
             leg.rotation.z = dir * 0.34;
             groups.rearWaterwheel.add(leg);
         });
@@ -867,7 +1064,7 @@ function buildSystem2_WaterwheelAndEscapement() {
         groups.rearWaterwheel.add(bearing);
     });
 
-    // 2. 36 輻宏偉樞輪（雙層木輪輞 + InstancedMesh 36 輻條、36 格叉、36 受水壺 + 動態水體）
+    // 2. 36 輻宏偉樞輪（雙層木輪輞 + InstancedMesh 72 輻條、36 鐵撥牙、36 受水壺 + 動態水體）
     wheelRotor = new THREE.Group();
     wheelRotor.position.set(WHEEL_X, WHEEL_Y, WHEEL_Z);
     groups.rearWaterwheel.add(wheelRotor);
@@ -887,12 +1084,21 @@ function buildSystem2_WaterwheelAndEscapement() {
         wheelRotor.add(rim);
     });
 
-    // 使用 InstancedMesh 批量繪製 36 根輻條、36 根鎏金格叉銷、36 只梯形木斗（僅 3 個 Draw Calls）
+    // 三輞：外輞之外，再加中輞與內輞
+    [0.71, 0.35].forEach(k => [-0.18, 0.18].forEach(rz => {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_R * k, 0.05, 12, 96), MAT.timberWarm);
+        rim.position.z = rz;
+        rim.castShadow = true;
+        rim.name = '輞';
+        wheelRotor.add(rim);
+    }));
+
+    // 使用 InstancedMesh 批量繪製 36 根輻條、36 根鐵撥牙、36 只梯形木斗（僅 3 個 Draw Calls）
     const spokeInst = new THREE.InstancedMesh(
         bevelBox(WHEEL_R - 0.34, 0.05, 0.05), MAT.timberDark, BUCKET_COUNT * 2
     );
     const pinInst = new THREE.InstancedMesh(
-        new THREE.CylinderGeometry(0.024, 0.028, 0.28, 8), MAT.gildedGold, BUCKET_COUNT
+        new THREE.CylinderGeometry(0.022, 0.028, 0.20, 8), MAT.forgedIron, BUCKET_COUNT
     );
     const bucketInst = new THREE.InstancedMesh(
         openBucketGeometry(0.24, 0.20, 0.42, 0.022), MAT.timberWarm, BUCKET_COUNT
@@ -916,7 +1122,7 @@ function buildSystem2_WaterwheelAndEscapement() {
         d.updateMatrix();
         spokeInst.setMatrixAt(i * 2 + 1, d.matrix);
 
-        // 格叉銷
+        // 壺側鐵撥牙：壺落下時擊開關舌
         d.position.set(ca * (WHEEL_R + 0.14), sa * (WHEEL_R + 0.14), 0);
         d.rotation.set(0, 0, ang - Math.PI / 2);
         d.updateMatrix();
@@ -935,68 +1141,8 @@ function buildSystem2_WaterwheelAndEscapement() {
     }
     wheelRotor.add(spokeInst, pinInst, bucketInst, bucketWaterInstanced);
 
-    // 3. 天池・平水壺與注水銅管動態粒子 + 底部退水壺
-    const tankX = WHEEL_X + WHEEL_R + 1.15;
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-        const leg = new THREE.Mesh(bevelBox(0.15, 4.1, 0.15), MAT.timberDark);
-        leg.position.set(tankX + sx * 0.42, 2.05, WHEEL_Z + sz * 0.42);
-        leg.castShadow = true;
-        groups.rearWaterwheel.add(leg);
-    });
-    [0.7, 2.2, 3.7].forEach((y, n) => [-1, 1].forEach(sd => {
-        const bx = new THREE.Mesh(bevelBox(0.98, 0.11, 0.09), MAT.timberWarm);
-        bx.position.set(tankX, y, WHEEL_Z + sd * 0.42);
-        const bz = new THREE.Mesh(bevelBox(0.09, 0.11, 0.98), MAT.timberWarm);
-        bz.position.set(tankX + sd * 0.42, y + 0.12, WHEEL_Z);
-        groups.rearWaterwheel.add(bx, bz);
-        if (n < 2) {
-            const brace = new THREE.Mesh(bevelBox(0.07, 1.66, 0.06), MAT.timberWarm);
-            brace.position.set(tankX, y + 0.78, WHEEL_Z + sd * 0.42);
-            brace.rotation.z = (n ? 1 : -1) * 0.5;
-            groups.rearWaterwheel.add(brace);
-        }
-    }));
-    [4.2, 4.9].forEach(y => [[1.21, 0, 0.6], [1.21, 0, -0.6], [0.06, 0.6, 0], [0.06, -0.6, 0]].forEach(([w, ox, oz]) => {
-        const band = new THREE.Mesh(bevelBox(w, 0.09, ox ? 1.21 : 0.06), MAT.agedBronze);
-        band.position.set(tankX + ox, y, WHEEL_Z + oz);
-        groups.rearWaterwheel.add(band);
-    }));
-
-    const tankBox = new THREE.Mesh(bevelBox(1.15, 0.92, 1.15), MAT.timberWarm);
-    tankBox.position.set(tankX, 4.55, WHEEL_Z);
-    tankBox.castShadow = true;
-    groups.rearWaterwheel.add(tankBox);
-
-    const tankWaterTop = new THREE.Mesh(bevelBox(1.0, 0.08, 1.0), MAT.water);
-    tankWaterTop.position.set(tankX, 4.98, WHEEL_Z);
-    groups.rearWaterwheel.add(tankWaterTop);
-
-    const spoutPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.95, 10), MAT.agedBronze);
-    spoutPipe.rotation.z = Math.PI / 2 + 0.15;
-    spoutPipe.position.set(tankX - 0.82, 4.35, WHEEL_Z);
-    groups.rearWaterwheel.add(spoutPipe);
-
-    // 下落水柱粒子
-    const dropGeo = new THREE.BufferGeometry();
-    const dropPos = new Float32Array(28 * 3);
-    for (let i = 0; i < 28; i++) {
-        const t = i / 28;
-        dropPos[i * 3] = WHEEL_X + WHEEL_R + 0.12 - t * 0.12;
-        dropPos[i * 3 + 1] = 4.28 - t * 1.08;
-        dropPos[i * 3 + 2] = WHEEL_Z;
-    }
-    dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPos, 3));
-    waterDropPoints = new THREE.Points(dropGeo, new THREE.PointsMaterial({ color: 0x8be9ff, size: 0.09, transparent: true, opacity: 0.88 }));
-    groups.rearWaterwheel.add(waterDropPoints);
-
-    // 底部退水壺與傾倒水花粒子
-    const trough = new THREE.Mesh(bevelBox(2.4, 0.34, 1.05), MAT.timberDark);
-    trough.position.set(WHEEL_X + 0.2, 0.22, WHEEL_Z);
-    groups.rearWaterwheel.add(trough);
-
-    const troughW = new THREE.Mesh(bevelBox(2.2, 0.08, 0.88), MAT.water);
-    troughW.position.set(WHEEL_X + 0.2, 0.38, WHEEL_Z);
-    groups.rearWaterwheel.add(troughW);
+    // 3. 天池、平水壺、退水壺與昇水系統
+    buildWaterLift();
 
     const spGeo = new THREE.BufferGeometry();
     const spPos = new Float32Array(24 * 3);
@@ -1007,228 +1153,219 @@ function buildSystem2_WaterwheelAndEscapement() {
     splashPoints = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: 0xa5f3fc, size: 0.10, transparent: true, opacity: 0 }));
     groups.rearWaterwheel.add(splashPoints);
 
-    // 4. 天衡擒縱連桿組（樞衡、關舌、樞權、垂直天條、天衡主槓桿、天權、左天鎖、右天鎖）
-    const escZ = WHEEL_Z + 0.48;
-    const escPost = new THREE.Mesh(bevelBox(0.16, 5.9, 0.16), MAT.timberDark);
-    escPost.position.set(WHEEL_X + 0.75, 3.05, escZ + 0.14);
-    groups.rearWaterwheel.add(escPost);
+    // 4. 擒縱：格叉、樞衡、樞權、關舌、天條、天衡、天關、天權、左右天鎖（《新儀象法要》卷下）
+    //    格叉在西抵住受水壺，樞權在東；天衡頭掛天關、尾掛天權，天條接在天權內側。
+    const cx = WHEEL_X, cy = WHEEL_Y, cz = WHEEL_Z, W = groups.rearWaterwheel;
+    const bar = (parent, mat, x0, y0, x1, y1, z, t, w) => { // 兩點之間的方桿
+        const m = new THREE.Mesh(bevelBox(Math.hypot(x1 - x0, y1 - y0), t, w), mat);
+        m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z);
+        m.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+        m.castShadow = true;
+        parent.add(m);
+        return m;
+    };
+    const pinZ = (parent, x, y, z0, z1, r = 0.028) => { // 南北向的關軸
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, z1 - z0, 14), MAT.forgedIron);
+        m.rotation.x = Math.PI / 2;
+        m.position.set(x, y, (z0 + z1) / 2);
+        parent.add(m);
+    };
+    const pivot = (x, y) => { const g = new THREE.Group(); g.position.set(cx + x, cy + y, cz); W.add(g); return g; };
 
-    // 樞衡（下方受水觸發槓桿）
-    shuHengPivot = new THREE.Group();
-    shuHengPivot.position.set(WHEEL_X + 1.28, 2.42, escZ);
-    groups.rearWaterwheel.add(shuHengPivot);
-    shuHengPivot.add(new THREE.Mesh(bevelBox(2.0, 0.09, 0.09), MAT.agedBronze));
-
-    const guanShe = new THREE.Mesh(bevelBox(0.24, 0.06, 0.52), MAT.gildedGold);
-    guanShe.position.set(0.88, 0.20, -0.40);
-    shuHengPivot.add(guanShe);
-
-    shuQuanHang = hangWeight(shuHengPivot, -0.85, 0.20, 0.12, 0.16, 0.28);
-
-    // 垂直天條拉桿
-    tianTiaoRod = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 3.55, 8), MAT.gildedGold);
-    tianTiaoRod.position.set(WHEEL_X + 1.92, 4.18, escZ);
-    groups.rearWaterwheel.add(tianTiaoRod);
-
-    // 天衡（輪頂主槓桿）與天權配重
-    tianHengPivot = new THREE.Group();
-    tianHengPivot.position.set(WHEEL_X + 0.75, 5.95, escZ);
-    groups.rearWaterwheel.add(tianHengPivot);
-    tianHengPivot.add(new THREE.Mesh(bevelBox(2.55, 0.10, 0.10), MAT.agedBronze));
-
-    tianQuanHang = hangWeight(tianHengPivot, -1.12, 0.22, 0.13, 0.17, 0.30);
-
-    // 天衡伸到天鎖正上方的短桿，提繩掛在這裡
-    const liftArm = new THREE.Mesh(bevelBox(0.07, 0.07, 0.58), MAT.agedBronze);
-    liftArm.position.set(-0.83, 0, -0.24);
-    tianHengPivot.add(liftArm);
-
-    // 天衡的軸
-    const tianAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 16), MAT.forgedIron);
-    tianAxle.rotation.x = Math.PI / 2;
-    tianAxle.position.set(WHEEL_X + 0.75, 5.95, escZ + 0.06);
-    groups.rearWaterwheel.add(tianAxle);
-
-    // 左右天鎖的承木：兩根橫木夾住天鎖，由旁邊的立柱撐住
-    const lockY = WHEEL_Y + WHEEL_R + 0.34;
-    [-0.15, 0.15].forEach(z => {
-        const rail = new THREE.Mesh(bevelBox(1.36, 0.10, 0.09), MAT.timberDark);
-        rail.position.set(WHEEL_X + 0.27, lockY, WHEEL_Z + z);
-        groups.rearWaterwheel.add(rail);
+    // 平水壺架上的橫桄與兩頰，樞衡和關舌的軸都裝在這裡
+    const guang = new THREE.Mesh(bevelBox(0.10, 0.10, 0.84), MAT.timberDark);
+    guang.position.set(cx + 2.95, cy, cz);
+    [-0.37, 0.37].forEach(z => { const m = new THREE.Mesh(bevelBox(0.776, 0.10, 0.09), MAT.timberDark); m.position.set(2.957, cy, cz + z); m.castShadow = true; W.add(m); });
+    W.add(guang);
+    [-0.14, 0.14].forEach(z => {
+        const cheek = new THREE.Mesh(bevelBox(0.24, 0.44, 0.045), MAT.timberDark);
+        cheek.position.set(cx + 2.82, cy - 0.04, cz + z);
+        W.add(cheek);
     });
-    const arm = new THREE.Mesh(bevelBox(0.13, 0.12, 0.88), MAT.timberDark);
-    arm.position.set(WHEEL_X + 0.75, lockY - 0.11, WHEEL_Z + 0.18);
-    const endTie = new THREE.Mesh(bevelBox(0.09, 0.08, 0.39), MAT.timberDark);
-    endTie.position.set(WHEEL_X - 0.34, lockY - 0.09, WHEEL_Z);
-    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.44, 14), MAT.forgedIron);
-    pin.rotation.x = Math.PI / 2;
-    pin.position.set(WHEEL_X + 0.48, lockY - 0.02, WHEEL_Z);
-    groups.rearWaterwheel.add(arm, endTie, pin);
+    pinZ(W, cx + ESC.fork[0], cy + ESC.fork[1], cz - 0.18, cz + 0.18);
+    pinZ(W, cx + ESC.she[0], cy + ESC.she[1], cz - 0.18, cz + 0.18);
 
-    // 左天鎖（止動開鎖卡爪）與 右天鎖（防反彈棘爪）
-    leftLockPivot = new THREE.Group();
-    leftLockPivot.position.set(WHEEL_X - 0.08, WHEEL_Y + WHEEL_R + 0.35, WHEEL_Z);
-    groups.rearWaterwheel.add(leftLockPivot);
-    const lClaw = new THREE.Mesh(bevelBox(0.12, 0.38, 0.18), MAT.gildedGold);
-    lClaw.position.y = -0.15;
-    const lEye = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.011, 8, 20), MAT.forgedIron);
-    lEye.position.y = 0.065;
-    leftLockPivot.add(lClaw, lEye);
+    // 樞衡：西端是格叉，托住受水壺；東端掛樞權
+    shuHengPivot = pivot(...ESC.fork);
+    [-0.09, 0.09].forEach(z => bar(shuHengPivot, MAT.gildedGold, -0.55, -0.23, -0.22, -0.09, z, 0.04, 0.04));
+    const forkTie = new THREE.Mesh(bevelBox(0.05, 0.05, 0.24), MAT.gildedGold);
+    forkTie.position.set(-0.22, -0.09, 0);
+    shuHengPivot.add(forkTie);
+    bar(shuHengPivot, MAT.agedBronze, -0.22, -0.09, 0.02, 0, 0, 0.07, 0.07);
+    bar(shuHengPivot, MAT.agedBronze, -0.02, 0, 0.66, 0, 0, 0.08, 0.08);
+    shuQuanHang = hangWeight(shuHengPivot, 0.60, 0.20, 0.12, 0.16, 0.28);
+
+    // 關舌：在樞衡下方，穿過格叉兩股之間，被鐵撥牙往下擊開
+    guanShePivot = pivot(...ESC.she);
+    bar(guanShePivot, MAT.gildedGold, -0.44, 0.06, 0, 0, 0, 0.04, 0.07);
+    const sheEar = new THREE.Mesh(bevelBox(0.05, 0.035, 0.20), MAT.gildedGold);
+    sheEar.position.set(ESC.tiao[0], ESC.tiao[1], 0.09);
+    guanShePivot.add(sheEar);
+
+    // 天條（鐵鶴膝）：關舌往下，就把天衡尾端往下拉
+    const tiaoY0 = cy + ESC.she[1] + ESC.tiao[1], tiaoLen = cy + ESC.heng[1] - tiaoY0;
+    tianTiaoRod = new THREE.Group();
+    tianTiaoRod.position.set(cx + ESC.she[0] + ESC.tiao[0], tiaoY0, cz + 0.17);
+    W.add(tianTiaoRod);
+    const links = 22;
+    for (let i = 0; i < links; i++) {
+        const link = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.0095, 6, 14), MAT.forgedIron);
+        link.scale.y = tiaoLen / links / 0.06 * 1.12;
+        link.position.y = (i + 0.5) * tiaoLen / links;
+        link.rotation.y = i % 2 ? Math.PI / 2 : 0;
+        tianTiaoRod.add(link);
+    }
+
+    // 天衡：樞輪上方的長桿
+    tianHengPivot = pivot(...ESC.heng);
+    bar(tianHengPivot, MAT.agedBronze, -ESC.guanArm - 0.08, 0, 1.20, 0, 0, 0.10, 0.10);
+    const tiaoEar = new THREE.Mesh(bevelBox(0.05, 0.05, 0.22), MAT.agedBronze);
+    tiaoEar.position.set(ESC.tiaoArm, 0, 0.10);
+    tianHengPivot.add(tiaoEar);
+    tianQuanHang = hangWeight(tianHengPivot, 1.12, 0.20, 0.12, 0.15, 0.26);
+
+    // 天關：掛在天衡頭，落在兩根撥牙之間擋住樞輪
+    tianGuanHang = new THREE.Group();
+    tianGuanHang.position.set(-ESC.guanArm, 0, 0);
+    tianHengPivot.add(tianGuanHang);
+    const stem = new THREE.Mesh(bevelBox(0.045, 0.30, 0.045), MAT.forgedIron);
+    stem.position.y = -0.15;
+    const guanBlock = new THREE.Mesh(bevelBox(0.08, 0.17, 0.17), MAT.gildedGold);
+    guanBlock.position.y = -0.335;
+    tianGuanHang.add(stem, guanBlock);
+
+    // 樞輪兩側的立柱與橫桄，承住天衡和左右天鎖的關軸
+    [-1, 1].forEach(side => {
+        const post = new THREE.Mesh(bevelBox(0.15, PLINTH_H + 5.42, 0.15), MAT.timberDark);
+        post.position.set(cx + side * ESC.lock[0], (PLINTH_H + 5.42) / 2, cz + 0.49);
+        post.castShadow = true;
+        W.add(post);
+        pinZ(W, cx + side * ESC.lock[0], cy + ESC.lock[1], cz - 0.08, cz + 0.46);
+    });
+    const topBeam = new THREE.Mesh(bevelBox(4.30, 0.13, 0.15), MAT.timberDark);
+    topBeam.position.set(cx, cy + ESC.heng[1] - 0.17, cz + 0.46);
+    topBeam.castShadow = true;
+    const saddle = new THREE.Mesh(bevelBox(0.20, 0.20, 0.13), MAT.timberDark);
+    saddle.position.set(cx + ESC.heng[0], cy + ESC.heng[1] - 0.03, cz + 0.46);
+    W.add(topBeam, saddle);
+    pinZ(W, cx + ESC.heng[0], cy + ESC.heng[1], cz - 0.10, cz + 0.55, 0.034);
+
+    // 左天鎖在東、右天鎖在西（面南而立，左手為東，和「樞輪左設天池」同一方向），東西相對
+    const lockTip = [ESC.lockTip[0] - ESC.lock[0], ESC.lockTip[1] - ESC.lock[1]];
+    leftLockPivot = pivot(ESC.lock[0], ESC.lock[1]);
+    bar(leftLockPivot, MAT.gildedGold, lockTip[0], lockTip[1], 0, 0, 0, 0.05, 0.12);
+    rightLockPivot = pivot(-ESC.lock[0], ESC.lock[1]);
+    bar(rightLockPivot, MAT.agedBronze, 0, 0, -lockTip[0], lockTip[1], 0, 0.05, 0.12);
     lockChain = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), MAT.rope);
     lockChain.userData.keep = true;
-    groups.rearWaterwheel.add(lockChain);
-
-    rightLockPivot = new THREE.Group();
-    rightLockPivot.position.set(WHEEL_X + 0.48, WHEEL_Y + WHEEL_R + 0.32, WHEEL_Z);
-    groups.rearWaterwheel.add(rightLockPivot);
-    const rPawl = new THREE.Mesh(bevelBox(0.10, 0.34, 0.16), MAT.agedBronze);
-    rPawl.position.y = -0.14;
-    rPawl.rotation.z = -0.32;
-    rightLockPivot.add(rPawl);
+    W.add(lockChain);
 }
 
 // -------------------------------------------------------------------------
-// 系統三：木製「天柱」與下、中、上三層實齒多級傳動系統 + 動力流光粒子
+// 系統三：地轂→天柱下輪；天柱中輪→撥牙機輪→天輪→天軸→渾象；天柱上輪→天轂→天運環→渾儀
 // -------------------------------------------------------------------------
+// 極軸方向與赤道最低點方向，天軸、天轂都靠這兩個方向定位
+const POLAR = new THREE.Vector3(0, Math.sin(LAT_RAD), -Math.cos(LAT_RAD));
+const EQ_LOW = new THREE.Vector3(0, -Math.cos(LAT_RAD), -Math.sin(LAT_RAD));
+const TIANYUN_R = 0.0166 * 27;                 // 天運環 54 牙的節圓半徑
+// 天軸：前轂 10 牙咬渾象赤道牙 72，後轂 10 牙咬天輪 72，渾象和機輪轉速相同
+const TIANAXIS = (() => {
+    const front = new THREE.Vector3(0, GLOBE_Y, 0).addScaledVector(EQ_LOW, 0.0315 * 36 + 0.0315 * 5), len = 0.20;
+    const back = front.clone().addScaledVector(POLAR, -len);
+    const wheelR = -back.z / (1 + EQ_LOW.z / 7.2), backR = wheelR / 7.2;
+    return { front, back, len, wheelR, backR, wheelY: back.y + EQ_LOW.y * backR };
+})();
+
 function buildSystem3_TianZhuAndGears() {
     scene.add(groups.leftTianZhu, groups.powerFlow);
+    const flat = (parent, y, opt) => { const g = createExtrudedGear(opt); g.rotation.x = Math.PI / 2; g.position.y = y; parent.add(g); return g; };
 
-    // 1. 樞輪主軸向前延伸斜連軸 + 90° 正交主動冠狀撥牙輪（連接後側樞輪至左側天柱底端）
-    const startPt = new THREE.Vector3(WHEEL_X, WHEEL_Y, WHEEL_Z + 0.75);
-    const endPt = new THREE.Vector3(TIANZHU_X, 1.55, -0.38);
-    const shaftVec = endPt.clone().sub(startPt);
-    const shaftLen = shaftVec.length();
-
-    const extHolder = new THREE.Group();
-    extHolder.position.copy(startPt.clone().add(endPt).multiplyScalar(0.5));
-    extHolder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), shaftVec.clone().normalize());
-    groups.leftTianZhu.add(extHolder);
-
+    // 1. 樞輪軸往南伸，末端是地轂，直接撥天柱下輪
     horizDriveShaft = new THREE.Group();
-    extHolder.add(horizDriveShaft);
+    horizDriveShaft.position.set(WHEEL_X, WHEEL_Y, 0);
+    groups.rearWaterwheel.add(horizDriveShaft);
+    const diguZ = TIANZHU_Z - GEAR.lowR, rodFrom = WHEEL_Z + 0.90;
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, diguZ - rodFrom + 0.05, 16), MAT.forgedIron);
+    rod.rotation.x = Math.PI / 2;
+    rod.position.z = (diguZ + rodFrom) / 2;
+    const digu = createExtrudedGear({ teeth: 12, module: GEAR.diguR / 6, thickness: 0.05, boreR: 0.03, spokeCount: 0, material: MAT.gildedGold });
+    digu.position.z = diguZ;
+    horizDriveShaft.add(rod, digu);
 
-    const extRod = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, shaftLen, 16), MAT.forgedIron);
-    horizDriveShaft.add(extRod);
-
-    const crownZ1 = createExtrudedGear({
-        teeth: 24, module: 0.035, thickness: 0.11, boreR: 0.085, spokeCount: 5,
-        isCrown: true, crownDir: 1, material: MAT.agedBronze
-    });
-    crownZ1.rotation.x = Math.PI / 2;
-    crownZ1.position.y = shaftLen * 0.48;
-    horizDriveShaft.add(crownZ1);
-
-    // 2. 貫穿三層的左側木製「天柱」(X = -1.92, Z = 0, Y = 0.45 .. 9.85)
-    const thrustCup = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.32, 18), MAT.castIron);
+    // 2. 天柱：木柱，三段齒輪
+    const thrustCup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.32, 18), MAT.castIron);
     thrustCup.position.set(TIANZHU_X, PLINTH_H + 0.16, TIANZHU_Z);
     groups.leftTianZhu.add(thrustCup);
-
-    // 左側醒目的銀白／鍛鐵軸承支座
-    [DAY_NIGHT_Y - 0.22, MID_SLAB_Y + 0.16, UPPER_SLAB_Y + 0.16].forEach(by => {
-        const pillow = new THREE.Mesh(bevelBox(0.48, 0.22, 0.48), MAT.forgedIron);
-        pillow.position.set(TIANZHU_X, by, TIANZHU_Z);
+    [[2.2, 0.14], [MID_SLAB_Y + 0.30, 0.18], [UPPER_SLAB_Y + 0.02, 0.12]].forEach(([y, h]) => {
+        const pillow = new THREE.Mesh(bevelBox(0.36, h, 0.36), MAT.forgedIron);
+        pillow.position.set(TIANZHU_X, y, TIANZHU_Z);
         groups.leftTianZhu.add(pillow);
     });
+
+    // 天轂的位置：前轂頂住天運環最低點，後轂在天柱上輪上方
+    const guFrontR = TIANYUN_R / 6, guBackR = 0.30, topR = 0.15;
+    const low = new THREE.Vector3(0, ARMILLARY_Y, 0).addScaledVector(POLAR, -(R_LIUHE + 0.12)).addScaledVector(EQ_LOW, TIANYUN_R);
+    const shaftY = low.y - guFrontR, topY = shaftY - guBackR;
 
     tianZhuRotor = new THREE.Group();
     tianZhuRotor.position.set(TIANZHU_X, 0, TIANZHU_Z);
     groups.leftTianZhu.add(tianZhuRotor);
+    const post = (y0, y1, r, mat) => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, 22), mat);
+        m.position.y = (y0 + y1) / 2;
+        m.castShadow = true;
+        tianZhuRotor.add(m);
+    };
+    post(PLINTH_H + 0.05, DAY_NIGHT_Y - 0.12, 0.10, MAT.timberWarm);
+    post(DAY_NIGHT_Y - 0.14, DAY_NIGHT_Y + 0.14, 0.06, MAT.forgedIron);
+    post(DAY_NIGHT_Y + 0.12, topY - 0.10, 0.10, MAT.timberWarm);
+    post(topY - 0.12, topY + 0.06, 0.06, MAT.forgedIron);
+    flat(tianZhuRotor, WHEEL_Y + GEAR.diguR + 0.03, { teeth: 50, module: GEAR.lowR / 25, thickness: 0.05, boreR: 0.10, spokeCount: 6, isCrown: true, crownDir: 1, material: MAT.agedBronze });
+    flat(tianZhuRotor, DAY_NIGHT_Y, { teeth: 12, module: GEAR.midR / 6, thickness: 0.14, boreR: 0.05, spokeCount: 0, material: MAT.forgedIron });
+    flat(tianZhuRotor, topY - 0.03, { teeth: 10, module: topR / 5, thickness: 0.05, boreR: 0.05, spokeCount: 0, isCrown: true, crownDir: -1, material: MAT.gildedGold });
 
-    const tianZhuIronRod = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 9.35, 22), MAT.timberDark);
-    tianZhuIronRod.position.y = PLINTH_H + 4.72;
-    tianZhuIronRod.castShadow = true;
-    tianZhuRotor.add(tianZhuIronRod);
+    // 3. 天軸：後轂靠在天輪上，前轂推渾象的赤道牙
+    tianAxisShaft = new THREE.Group();
+    const axisHolder = new THREE.Group();
+    axisHolder.position.copy(TIANAXIS.front);
+    axisHolder.quaternion.setFromUnitVectors(AXIS_Y, POLAR);
+    axisHolder.add(tianAxisShaft);
+    groups.midGlobeBox.add(axisHolder);
+    const axisRod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, TIANAXIS.len + 0.22, 14), MAT.forgedIron);
+    axisRod.position.y = -TIANAXIS.len / 2;
+    tianAxisShaft.add(axisRod);
+    flat(tianAxisShaft, 0, { teeth: 10, module: 0.0315, thickness: 0.075, boreR: 0.028, spokeCount: 0, material: MAT.agedBronze });
+    flat(tianAxisShaft, -TIANAXIS.len, { teeth: 10, module: TIANAXIS.backR / 5, thickness: 0.06, boreR: 0.026, spokeCount: 0, material: MAT.forgedIron });
 
-    // 天柱底端受動輪 Z2=16
-    const gearZ2 = createExtrudedGear({
-        teeth: 16, module: 0.044, thickness: 0.12, boreR: 0.115, spokeCount: 4, material: MAT.agedBronze
-    });
-    gearZ2.rotation.x = Math.PI / 2;
-    gearZ2.position.y = 1.48;
-    tianZhuRotor.add(gearZ2);
-
-    // 分支一（下層）：左側醒目 16 齒鍛鋼水平主動齒輪 (Y = DAY_NIGHT_Y = 2.48)
-    const gearZ3 = createExtrudedGear({
-        teeth: 16, module: 0.048, thickness: 0.15, boreR: 0.115, spokeCount: 5, material: MAT.forgedIron
-    });
-    gearZ3.rotation.x = Math.PI / 2;
-    gearZ3.position.y = DAY_NIGHT_Y;
-    tianZhuRotor.add(gearZ3);
-
-    // 分支二（中層）：天柱中段冠狀輪 + 水平過渡牙輪軸延伸至渾象木櫃底部嚙合 72 齒赤道大牙輪
-    const midGearY = MID_SLAB_Y + 0.62;
-    const gearZ5 = createExtrudedGear({
-        teeth: 18, module: 0.040, thickness: 0.11, boreR: 0.115, spokeCount: 5,
-        isCrown: true, crownDir: 1, material: MAT.agedBronze
-    });
-    gearZ5.rotation.x = -Math.PI / 2;
-    gearZ5.position.y = midGearY - 0.28;
-    tianZhuRotor.add(gearZ5);
-
-    midBranchShaft = new THREE.Group();
-    midBranchShaft.position.set(0, midGearY, 0);
-    groups.leftTianZhu.add(midBranchShaft);
-
-    const mRod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.75, 14), MAT.forgedIron);
-    mRod.rotation.z = Math.PI / 2;
-    mRod.position.x = -0.95;
-    midBranchShaft.add(mRod);
-
-    const mPinL = createExtrudedGear({ teeth: 16, module: 0.0356, thickness: 0.08, boreR: 0.06, spokeCount: 4, material: MAT.forgedIron });
-    mPinL.rotation.y = Math.PI / 2;
-    mPinL.position.x = TIANZHU_X + 0.26;
-    midBranchShaft.add(mPinL);
-
-    const mPinR = createExtrudedGear({ teeth: 16, module: 0.036, thickness: 0.08, boreR: 0.06, spokeCount: 4, isCrown: true, crownDir: 1, material: MAT.gildedGold });
-    mPinR.rotation.y = Math.PI / 2;
-    mPinR.position.x = -0.14;
-    midBranchShaft.add(mPinR);
-
-    // 分支三（上層）：天柱頂端斜交軸轉折 34.8° 驅動渾儀南極底端「天轂」追星齒輪
-    const gearZ8 = createExtrudedGear({
-        teeth: 18, module: 0.038, thickness: 0.11, boreR: 0.115, spokeCount: 5,
-        isCrown: true, crownDir: 1, material: MAT.gildedGold
-    });
-    gearZ8.rotation.x = Math.PI / 2;
-    gearZ8.position.y = UPPER_SLAB_Y + 0.78;
-    tianZhuRotor.add(gearZ8);
-
-    // 渾儀南極天轂中心座標：(0, ARMILLARY_Y - sin(34.8°)*1.24, cos(34.8°)*1.24)
-    const tianGuCenter = new THREE.Vector3(
-        0,
-        ARMILLARY_Y - Math.sin(LAT_RAD) * (R_LIUHE + 0.12),
-        Math.cos(LAT_RAD) * (R_LIUHE + 0.12)
-    );
-    const slantStart = new THREE.Vector3(TIANZHU_X + 0.28, UPPER_SLAB_Y + 0.78, 0);
-    const slantEnd = new THREE.Vector3(-0.56, tianGuCenter.y, tianGuCenter.z);
-    const sVec = slantEnd.clone().sub(slantStart);
-
-    const sHolder = new THREE.Group();
-    sHolder.position.copy(slantStart.clone().add(slantEnd).multiplyScalar(0.5));
-    sHolder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sVec.clone().normalize());
-    groups.leftTianZhu.add(sHolder);
-
+    // 4. 天轂：天柱上輪→後轂→前轂→天運環
+    const base = new THREE.Vector3(TIANZHU_X, shaftY, TIANZHU_Z), tip = new THREE.Vector3(0, shaftY, low.z);
+    const dir = tip.clone().sub(base).normalize(), back = base.clone().addScaledVector(dir, topR), len = tip.distanceTo(back);
+    const guHolder = new THREE.Group();
+    guHolder.position.copy(back);
+    guHolder.rotation.y = Math.atan2(dir.x, dir.z);
+    groups.leftTianZhu.add(guHolder);
     upperSlantShaft = new THREE.Group();
-    sHolder.add(upperSlantShaft);
-    upperSlantShaft.add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, sVec.length() + 0.18, 14), MAT.forgedIron));
-
-    const sPinTop = createExtrudedGear({
-        teeth: 12, module: 0.0166, thickness: 0.10, boreR: 0.055, spokeCount: 0, material: MAT.gildedGold
+    guHolder.add(upperSlantShaft);
+    const guRod = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, len + 0.16, 14), MAT.forgedIron);
+    guRod.rotation.x = Math.PI / 2;
+    guRod.position.z = len / 2 + 0.02;
+    const guBack = createExtrudedGear({ teeth: 20, module: guBackR / 10, thickness: 0.06, boreR: 0.034, spokeCount: 5, material: MAT.agedBronze });
+    const guFront = createExtrudedGear({ teeth: 9, module: 0.0166, thickness: 0.09, boreR: 0.024, spokeCount: 0, material: MAT.forgedIron });
+    guFront.position.z = len;
+    upperSlantShaft.add(guRod, guBack, guFront);
+    [0.28, len - 0.24].forEach(z => { // 仰月承：托住天轂軸的支座
+        const h = shaftY - 0.034 - UPPER_SLAB_Y, stand = new THREE.Mesh(bevelBox(0.13, h, 0.09), MAT.baseBronze);
+        stand.position.set(0, -0.034 - h / 2, z);
+        guHolder.add(stand);
     });
-    sPinTop.rotation.x = Math.PI / 2;
-    sPinTop.position.y = sVec.length() * 0.48;
-    upperSlantShaft.add(sPinTop);
-    const sPinBottom = createExtrudedGear({ teeth: 16, module: 0.030, thickness: 0.08, boreR: 0.055, spokeCount: 4, material: MAT.agedBronze });
-    sPinBottom.rotation.x = Math.PI / 2;
-    sPinBottom.position.y = -sVec.length() * 0.48;
-    upperSlantShaft.add(sPinBottom);
 
-    // 3. 動力流光粒子系統（五條分色能量脈衝路徑）
-    addFlowPath([new THREE.Vector3(WHEEL_X, WHEEL_Y, WHEEL_Z), endPt], 0xf59e0b, 20); // 樞輪輸入(琥珀金)
-    addFlowPath([new THREE.Vector3(TIANZHU_X, 1.5, 0), new THREE.Vector3(TIANZHU_X, UPPER_SLAB_Y + 0.8, 0)], 0x22d3ee, 28); // 天柱主幹(亮青)
-    addFlowPath([new THREE.Vector3(TIANZHU_X, DAY_NIGHT_Y, 0), new THREE.Vector3(0, DAY_NIGHT_Y, 0), new THREE.Vector3(0, 4.6, 0)], 0x10b981, 20); // 下層報時(翠綠)
-    addFlowPath([new THREE.Vector3(TIANZHU_X, midGearY, 0), new THREE.Vector3(0, midGearY, 0), new THREE.Vector3(0, GLOBE_Y, 0)], 0xc084fc, 20); // 中層渾象(紫金)
-    addFlowPath([slantStart, slantEnd, tianGuCenter], 0xfb7185, 20); // 上層渾儀天轂(赤金)
+    // 5. 動力流光：兩路——渾儀一路、機輪一路，渾象接在機輪之後
+    const v = (x, y, z) => new THREE.Vector3(x, y, z);
+    addFlowPath([v(WHEEL_X, WHEEL_Y, WHEEL_Z), v(TIANZHU_X, WHEEL_Y, TIANZHU_Z)], 0xf59e0b, 20);
+    addFlowPath([v(TIANZHU_X, WHEEL_Y, TIANZHU_Z), v(TIANZHU_X, topY, TIANZHU_Z)], 0x22d3ee, 28);
+    addFlowPath([v(TIANZHU_X, DAY_NIGHT_Y, TIANZHU_Z), v(0, DAY_NIGHT_Y, 0), v(0, 1.0, 0)], 0x10b981, 24);
+    addFlowPath([v(0, DAY_NIGHT_Y, 0), v(0, TIANAXIS.wheelY, 0), TIANAXIS.back.clone(), TIANAXIS.front.clone()], 0xc084fc, 16);
+    addFlowPath([base, back, tip, low], 0xfb7185, 20);
 }
 
 function addFlowPath(pts, colorHex, count) {
@@ -1254,6 +1391,73 @@ function addFlowPath(pts, colorHex, count) {
 // -------------------------------------------------------------------------
 // 系統四：下層「五層報時輪閣」彩繪司辰木人環與正面宋式五層斗拱飛簷木閣
 // -------------------------------------------------------------------------
+// 第五層三十九位夜漏木人：只排在日入到日出這段，位置隨日出日落改變（原書用六十一支箭更換）
+const nightTier = { meshes: {}, plaques: null, geos: null, ke: [] };
+function nightKe(sunDecDeg) {
+    const cosH = -Math.tan(LAT_RAD) * Math.tan(THREE.MathUtils.degToRad(sunDecDeg));
+    const half = Math.acos(cosH) / (2 * Math.PI) * 100, sunset = 50 + half, sunrise = 150 - half;
+    const dusk = sunset + 2.5, dawn = sunrise - 2.5, wait = dawn - 10; // 日入後二刻半為昏，日出前二刻半為曉，曉前十刻待旦
+    const out = [{ ke: sunset, plaque: 37, robe: 'red' }, { ke: dusk, plaque: 38, robe: 'green' }];
+    // 原書沒有寫每籌的木人站在哪個角度，這裡平均分布，不和昏、待旦重疊
+    for (let i = 0; i < 25; i++) out.push({ ke: dusk + (i + 1) * (wait - dusk) / 25.5, plaque: 32 + Math.floor(i / 5), robe: i % 5 ? 'green' : 'red' });
+    for (let i = 0; i < 10; i++) out.push({ ke: wait + (i + 0.5) * 10 / 10.5, plaque: 39, robe: 'green' });
+    out.push({ ke: dawn, plaque: 40, robe: 'green' }, { ke: sunrise, plaque: 41, robe: 'red' });
+    return out;
+}
+function buildNightTier(plaqueGeos) {
+    nightTier.geos = plaqueGeos;
+    const list = nightKe(0);
+    ['red', 'green'].forEach(robe => {
+        const mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), MAT.robeGreen, list.filter(f => f.robe === robe).length);
+        mesh.frustumCulled = false;
+        mesh.receiveShadow = true;
+        pagodaCentralRotor.add(mesh);
+        nightTier.meshes[robe] = mesh;
+        wheelFigures.push({ mesh, robe, kind: 'fig_xs' });
+    });
+    nightTier.plaques = new THREE.Mesh(new THREE.BufferGeometry(), MAT.plaqueAtlas);
+    nightTier.plaques.userData.keep = true;
+    nightTier.plaques.frustumCulled = false;
+    pagodaCentralRotor.add(nightTier.plaques);
+    nightTier.pegs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.015, 0.10, 8), MAT.forgedIron, list.length);
+    nightTier.pegs.frustumCulled = false;
+    pagodaCentralRotor.add(nightTier.pegs);
+    layoutNightTier(TARGET_STARS.sun.decDeg);
+}
+function layoutNightTier(sunDecDeg) {
+    const list = nightTier.ke = nightKe(sunDecDeg), count = { red: 0, green: 0 }, fig = new THREE.Object3D(), plq = new THREE.Object3D();
+    const pos = [], nor = [], uv = [], r = TIER_R[0] - 0.11;
+    fig.add(plq);
+    plq.scale.setScalar(0.7);
+    plq.position.set(0, 0.208, 0.092);
+    fig.scale.setScalar(0.6); // 夏天夜短，三十九位要擠得下
+    // 第四層金鉦輪：每一次報夜漏，輪上就有一根撥牙
+    list.forEach((f, i) => {
+        const a = -f.ke / KE_PER_DAY * Math.PI * 2, pr = TIER_R[1] - 0.05;
+        fig.position.set(Math.sin(a) * pr, PAGODA_LEVELS_Y[1] + 0.10, Math.cos(a) * pr);
+        fig.scale.setScalar(1);
+        fig.rotation.y = a;
+        fig.updateMatrix();
+        nightTier.pegs.setMatrixAt(i, fig.matrix);
+    });
+    nightTier.pegs.instanceMatrix.needsUpdate = true;
+    fig.scale.setScalar(0.6);
+    list.forEach(f => {
+        const a = -f.ke / KE_PER_DAY * Math.PI * 2;
+        fig.position.set(Math.sin(a) * r, PAGODA_LEVELS_Y[0] + 0.055, Math.cos(a) * r);
+        fig.rotation.y = a;
+        fig.updateMatrixWorld(true);
+        nightTier.meshes[f.robe].setMatrixAt(count[f.robe]++, fig.matrix);
+        const g = nightTier.geos[f.plaque].toNonIndexed().applyMatrix4(plq.matrixWorld);
+        pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array);
+    });
+    Object.values(nightTier.meshes).forEach(m => { m.instanceMatrix.needsUpdate = true; });
+    const geo = nightTier.plaques.geometry;
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+}
+
 function buildSystem4_FiveTierTimekeepingPagoda() {
     scene.add(groups.pagodaWheels, groups.pagodaFacade);
 
@@ -1265,15 +1469,27 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
     mainWoodPost.position.y = PLINTH_H + 2.38;
     pagodaCentralRotor.add(mainWoodPost);
 
-    // 64 齒大型水平「晝夜機輪」（m=0.048, R4=1.536，與左側天柱 Z3=16 外嚙合）
+    // 撥牙機輪：在五層木人輪上方，由天柱中輪推動
     const dayNightGear = createExtrudedGear({
-        teeth: 64, module: 0.048, thickness: 0.14, boreR: 0.26,
-        hollowR: 1.36, material: MAT.agedBronze
+        teeth: 144, module: GEAR.jiR / 72, thickness: 0.10, boreR: 0.24, hollowR: 1.48, material: MAT.agedBronze
     });
     dayNightGear.rotation.x = Math.PI / 2;
-    dayNightGear.rotation.z = Math.PI / 64;
     dayNightGear.position.y = DAY_NIGHT_Y;
     pagodaCentralRotor.add(dayNightGear);
+    for (let s = 0; s < 8; s++) {
+        const arm = new THREE.Mesh(bevelBox(1.36, 0.07, 0.09), MAT.timberWarm);
+        const a = s / 8 * Math.PI * 2;
+        arm.position.set(Math.cos(a) * 0.88, DAY_NIGHT_Y, Math.sin(a) * 0.88);
+        arm.rotation.y = -a;
+        pagodaCentralRotor.add(arm);
+    }
+    // 機輪軸往上穿過樓板，頂端是天輪，帶動渾象
+    const jiAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, TIANAXIS.wheelY - 5.0, 18), MAT.forgedIron);
+    jiAxis.position.y = (TIANAXIS.wheelY + 5.0) / 2;
+    const tianLun = createExtrudedGear({ teeth: 72, module: TIANAXIS.wheelR / 36, thickness: 0.04, boreR: 0.06, spokeCount: 6, material: MAT.gildedGold });
+    tianLun.rotation.x = Math.PI / 2;
+    tianLun.position.y = TIANAXIS.wheelY - 0.012;
+    pagodaCentralRotor.add(jiAxis, tianLun);
 
     // 建立獨立書法木牌 UV 幾何快取 (32 格)
     const plaqueGeos = [];
@@ -1293,9 +1509,9 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
 
     // 五層環形木輪廊道 + V 字叉手斜撐 + 彩繪司辰木人陣
     const figureSets = {};
-    const tierCounts = [39, 0, 96, 24, 0]; // 由下往上：五層更籌、四層金鉦、三層報刻、二層初正、一層另設
+    const tierCounts = [0, 0, 96, 24, 0]; // 由下往上：五層更籌（另外依日出日落排）、四層金鉦、三層報刻、二層初正、一層另設
     PAGODA_LEVELS_Y.forEach((fy, idx) => {
-        const r = idx === 2 ? PAGODA_WHEEL_R + 0.05 : PAGODA_WHEEL_R - 0.03;
+        const r = TIER_R[idx];
 
         // 環形木廊道輪盤
         const ringDeck = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.11, 96), MAT.timberWarm);
@@ -1329,7 +1545,9 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
         // 排列該層司辰木人
         const cnt = tierCounts[idx];
         for (let m = 0; m < cnt; m++) {
-            const ang = (m / cnt) * Math.PI * 2;
+            // 報刻的九十六人：每個時初、時正之後的一到四刻，間隔六、六、六、七牙
+            const at = idx === 2 ? Math.floor(m / 4) * STEPS_PER_HALF + (m % 4 + 1) * STEPS_PER_KE : m * STEPS_PER_HALF;
+            const ang = -(at / STEPS_PER_DAY) * Math.PI * 2; // 機輪由西往東轉（正面看是從左到右），後面的時刻排在左邊
             const fig = new THREE.Group();
             const fr = r - 0.11;
             fig.position.set(Math.sin(ang) * fr, fy + 0.055, Math.cos(ang) * fr);
@@ -1343,10 +1561,6 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
             } else if (idx === 2) {
                 pIdx = 24 + (Math.floor(m / 4) % 2 === 0 ? 4 : 0) + (m % 4);
                 fig.scale.setScalar(0.7);
-            } else {
-                const geng = m >= 2 && m < 27;
-                pIdx = m === 0 ? 37 : m === 1 ? 38 : geng ? 32 + Math.floor((m - 2) / 5) : m < 37 ? 39 : m === 37 ? 40 : 41;
-                if (m === 0 || m === 38 || (geng && (m - 2) % 5 === 0)) robe = 'red';
             }
             fig.updateMatrix();
             // 第二層人少又常拍近景，用細緻版；其餘兩層用簡化版
@@ -1361,6 +1575,32 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
         }
     });
 
+    buildNightTier(plaqueGeos);
+
+    // 第一層鐘鼓輪的撥牙：三圈分別撥動中門的鼓椎、左門的鈴竿、右門的撞竿
+    const pegGeo = new THREE.CylinderGeometry(0.010, 0.013, 0.09, 8);
+    const pegs = new THREE.InstancedMesh(pegGeo, MAT.forgedIron, 120), pegAt = new THREE.Object3D();
+    for (let i = 0; i < 120; i++) {
+        const sub = i % 5, half = Math.floor(i / 5), step = half * STEPS_PER_HALF + sub * STEPS_PER_KE;
+        const pr = TIER_R[4] - (sub ? 0.05 : half % 2 ? 0.13 : 0.21), side = sub ? 0 : Math.asin(DOOR_X / pr) * (half % 2 ? 1 : -1);
+        const a = side - step / STEPS_PER_DAY * Math.PI * 2;
+        pegAt.position.set(Math.sin(a) * pr, PAGODA_LEVELS_Y[4] + 0.10, Math.cos(a) * pr);
+        pegAt.updateMatrix();
+        pegs.setMatrixAt(i, pegAt.matrix);
+    }
+    pegs.frustumCulled = false;
+    pagodaCentralRotor.add(pegs);
+
+    // 地極與樞臼承住機輪軸下端，天束在天輪下方扶住上端
+    const still = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; groups.pagodaWheels.add(m); };
+    still(bevelBox(3.3, 0.14, 0.30), MAT.timberDark, 0, PLINTH_H + 0.07, 0);
+    still(new THREE.CylinderGeometry(0.30, 0.34, 0.10, 24), MAT.castIron, 0, PLINTH_H + 0.17, 0);
+    [-1, 1].forEach(d => {
+        still(bevelBox(0.16, 0.34, 0.44), MAT.timberDark, d * 1.62, PLINTH_H + 0.17, 0);
+        still(bevelBox(2.3, 0.10, 0.09), MAT.timberDark, 0, TIANAXIS.wheelY - 0.16, d * 0.11);
+        still(bevelBox(0.12, TIANAXIS.wheelY - 0.11 - MID_SLAB_Y, 0.34), MAT.timberDark, d * 1.1, (TIANAXIS.wheelY - 0.11 + MID_SLAB_Y) / 2, 0);
+    });
+
     Object.keys(figureSets).forEach(key => {
         const list = figureSets[key], hi = key.endsWith('1');
         const mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), MAT.robeGreen, list.length);
@@ -1372,7 +1612,7 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
         wheelFigures.push({ mesh, robe: key.slice(0, -1), kind: hi ? 'fig_lo' : 'fig_xs' });
     });
 
-    // 頂層（F1, Y=4.48）三門：左搖鈴、中擊鼓、右扣鐘
+    // 頂層（F1, Y=4.48）三門：左（東）搖鈴、中擊鼓、右（西）扣鐘
     const topStage = new THREE.Group();
     topStage.position.set(0, PAGODA_LEVELS_Y[4], DOOR_Z);
     topStage.scale.setScalar(0.85);
@@ -1410,16 +1650,17 @@ function buildSystem4_FiveTierTimekeepingPagoda() {
 
         return striker;
     }
-    // 人站在塔前（+Z）看，左門是 -X
-    f1HandbellArm = makeStriker(-DOOR_X / 0.85, 'red', 'handbell');
+    // 原書的左右以面南為準：左門在東，就是觀眾看過去的右手邊
+    f1HandbellArm = makeStriker(DOOR_X / 0.85, 'red', 'handbell');
     f1DrumArm = makeStriker(0.0, 'green', 'drum');
-    f1BellArm = makeStriker(DOOR_X / 0.85, 'purple', 'bell');
+    f1BellArm = makeStriker(-DOOR_X / 0.85, 'purple', 'bell');
 
-    // 第四層：夜漏擊金鉦的木人（僅呈現外觀）
+    // 第四層：夜漏擊金鉦的木人
     const gongStage = new THREE.Group();
-    gongStage.position.set(0, PAGODA_LEVELS_Y[1] + 0.06, PAGODA_WHEEL_R + 0.15);
-    groups.pagodaWheels.add(gongStage);
-    makeStriker(0, 'red', 'gong', gongStage);
+    gongStage.position.set(0, PAGODA_LEVELS_Y[1], DOOR_Z); // 站在門廊地板上
+    gongStage.scale.setScalar(0.85);
+    groups.pagodaFacade.add(gongStage);
+    f4GongArm = makeStriker(0, 'red', 'gong', gongStage);
 }
 
 // -------------------------------------------------------------------------
@@ -2981,9 +3222,10 @@ function buildSystem5_GlobeAndArmillary() {
 // 9. 全塔物理模擬、四階段擒縱連動與立體 CAD 爆炸分解更新迴圈
 // =========================================================================
 const AXIS_X = new THREE.Vector3(1, 0, 0), AXIS_Y = new THREE.Vector3(0, 1, 0);
+let liftAngle = 0, showLift = true;
 let prevPhase = -1;
 let lastAnnouncedStep = -1;
-const SHORT_PHASES = ['蓄水', '壓關舌', '開鎖', '鎖定'];
+const SHORT_PHASES = ['蓄水', '擊關舌', '開鎖', '鎖定'];
 
 // 只在內容改變時才寫入 DOM
 const domCache = {};
@@ -2993,36 +3235,47 @@ function setText(id, text) {
 }
 
 function keLabel(ke) {
-    const n = ((ke % 96) + 96) % 96;
-    return SHICHEN_24[Math.floor(n / 4)] + KE_NAMES[n % 4];
+    const k = keAt(Math.floor(ke * STEPS_PER_KE + 1e-4));
+    return SHICHEN_24[k.half] + KE_NAMES[k.sub];
 }
 
-function triggerBellDrumStrike(totalKeInt, withAudio = true) {
-    const norm = ((totalKeInt % 96) + 96) % 96;
-    const mod4 = norm % 4;
-    const shichenIdx = Math.floor(norm / 4) % 24;
-    const sName = SHICHEN_24[shichenIdx];
-    const kName = KE_NAMES[mod4];
-
-    setText('compact-shichen', `${sName}${kName}`);
+function triggerBellDrumStrike(step, withAudio = true) {
+    setText('compact-shichen', keLabel(step / STEPS_PER_KE));
 
     // 時正扣鐘、時初搖鈴、刻至擊鼓
-    const kind = mod4 !== 0 ? 'drum' : (shichenIdx % 2 === 0 ? 'bell' : 'handbell');
+    const kind = strikeKind(step);
     strikeTimers[kind] = 1.0;
     soundWaveRings[{ handbell: 0, drum: 1, bell: 2 }[kind]].timer = 1.0;
     if (withAudio) audioSynth[{ handbell: 'playHandbell', drum: 'playDrum', bell: 'playBell' }[kind]]();
     setText('strike-toast', { handbell: '搖鈴', drum: '擊鼓', bell: '扣鐘' }[kind]);
 }
 
+// 夜漏金鉦：走到日入、昏、各更籌、待旦、曉、日出，第四層木人就擊鉦
+function nightEvent(step) {
+    const n = mod(step, STEPS_PER_DAY);
+    return nightTier.ke.find(f => mod(Math.round(f.ke * STEPS_PER_KE), STEPS_PER_DAY) === n);
+}
+function strikeGong(step, withAudio = true) {
+    if (!nightEvent(step)) return false;
+    strikeTimers.gong = 1.0;
+    soundWaveRings[3].timer = 1.0;
+    if (withAudio) audioSynth.playGong();
+    return true;
+}
+
+// 到目前為止放過幾斗（從子正起算）
+const totalSteps = () => Math.round(shichenStepOffset * STEPS_PER_KE) + stepCount;
+const currentKe = () => totalSteps() / STEPS_PER_KE;
+
 // 跳到某一刻：以「目前已走格數」換算，走環上較短的方向
 function jumpToKe(ke) {
-    if (cycleProgress >= 0.63) { stepCount++; baseWheelRad -= STEP_ANGLE; }
+    if (cycleProgress >= 0.63) stepCount++;
     cycleProgress = 0;
     singleStepActive = false;
-    let diff = (ke - shichenStepOffset - stepCount) % 96;
-    if (diff > 48) diff -= 96;
-    if (diff < -48) diff += 96;
-    targetJumpOffset = Math.round(shichenStepOffset + diff);
+    let diff = (ke - currentKe()) % KE_PER_DAY;
+    if (diff > 50) diff -= KE_PER_DAY;
+    if (diff < -50) diff += KE_PER_DAY;
+    targetJumpOffset = Math.round((shichenStepOffset + diff) * STEPS_PER_KE) / STEPS_PER_KE;
 }
 
 const tmpV = new THREE.Vector3();
@@ -3087,7 +3340,7 @@ function updateMasterSimulation(dt) {
     if (showCad) {
         setLinePts(cadLineList[0], new THREE.Vector3(0, ROOF_EAVE_Y, 0), new THREE.Vector3(0, ROOF_EAVE_Y + groups.slidingRoof.position.y, 0));
         setLinePts(cadLineList[1], new THREE.Vector3(WHEEL_X, WHEEL_Y, -2.5), new THREE.Vector3(WHEEL_X, WHEEL_Y, WHEEL_Z + groups.rearWaterwheel.position.z));
-        setLinePts(cadLineList[2], new THREE.Vector3(TIANZHU_X, DAY_NIGHT_Y, 0), new THREE.Vector3(TIANZHU_X + groups.leftTianZhu.position.x, DAY_NIGHT_Y, 0));
+        setLinePts(cadLineList[2], new THREE.Vector3(TIANZHU_X, DAY_NIGHT_Y, TIANZHU_Z), new THREE.Vector3(TIANZHU_X + groups.leftTianZhu.position.x, DAY_NIGHT_Y, TIANZHU_Z));
         setLinePts(cadLineList[3], new THREE.Vector3(0, 2.75, PAGODA_WHEEL_R), new THREE.Vector3(0, 2.75, FACADE_Z + groups.pagodaFacade.position.z));
         setLinePts(cadLineList[4], new THREE.Vector3(0, GLOBE_Y, 0), new THREE.Vector3(0, GLOBE_Y + groups.midGlobeSphere.position.y, 0));
         setLinePts(cadLineList[5], new THREE.Vector3(0, ARMILLARY_Y, 0), groups.upperSiYou.position.clone());
@@ -3098,9 +3351,8 @@ function updateMasterSimulation(dt) {
     const flowRate = (isPlaying || singleStepActive) ? waterSpeed : 0.18;
     for (let i = 0; i < dAttr.count; i++) {
         let y = dAttr.getY(i) - dt * 2.5 * flowRate;
-        if (y < WHEEL_Y + 0.05) y = 4.28;
-        const t = (4.28 - y) / 1.08;
-        dAttr.setXYZ(i, WHEEL_X + WHEEL_R + 0.12 - t * 0.12, y, WHEEL_Z);
+        if (y < WHEEL_Y + 0.07) y = 3.58;
+        dAttr.setXYZ(i, 1.98 - (3.58 - y) * 0.12, y, WHEEL_Z);
     }
     dAttr.needsUpdate = true;
 
@@ -3110,11 +3362,11 @@ function updateMasterSimulation(dt) {
         if (Math.abs(diff) < 0.04) {
             shichenStepOffset = targetJumpOffset;
             targetJumpOffset = null;
-            triggerBellDrumStrike(Math.round(shichenStepOffset) + stepCount, true);
+            triggerBellDrumStrike(totalSteps(), true);
         } else {
             // 用實際經過時間，慢的裝置也在約一秒內到達；途中時辰文字跟著走
             shichenStepOffset += diff * (1 - Math.exp(-8 * frameSeconds));
-            setText('compact-shichen', keLabel(Math.round(shichenStepOffset) + stepCount));
+            setText('compact-shichen', keLabel(currentKe()));
         }
     }
 
@@ -3124,11 +3376,11 @@ function updateMasterSimulation(dt) {
         if (cycleProgress >= 1.0) {
             cycleProgress -= 1.0;
             stepCount++;
-            baseWheelRad -= STEP_ANGLE; // 樞輪順時針步進 10°
-            const totalKe = Math.round(shichenStepOffset) + stepCount;
-            if (totalKe !== lastAnnouncedStep) {
-                lastAnnouncedStep = totalKe;
-                triggerBellDrumStrike(totalKe, true);
+            const total = totalSteps();
+            if (total !== lastAnnouncedStep) {
+                if (isReport(total)) triggerBellDrumStrike(total, true);
+                strikeGong(total);
+                lastAnnouncedStep = total;
             }
             if (singleStepActive) {
                 singleStepActive = false;
@@ -3138,57 +3390,33 @@ function updateMasterSimulation(dt) {
         }
     }
 
-    let phaseIdx = 0, waterFill = 0, leverTilt = 0, lockLift = 0, stepLerp = 0, pawlKick = 0, splashOp = 0;
-    if (cycleProgress < 0.48) {
-        phaseIdx = 0;
-        waterFill = cycleProgress / 0.48;
-        leverTilt = waterFill * 0.04;
-    } else if (cycleProgress < 0.63) {
-        phaseIdx = 1;
-        const t = (cycleProgress - 0.48) / 0.15;
-        const s = t * t * (3 - 2 * t);
-        waterFill = 1.0;
-        leverTilt = 0.04 + s * 0.24;
-        lockLift = s * 0.32;
-    } else if (cycleProgress < 0.85) {
-        phaseIdx = 2;
-        const t = (cycleProgress - 0.63) / 0.22;
-        stepLerp = 1 - Math.pow(1 - t, 2.6);
-        waterFill = 1.0;
-        leverTilt = 0.28 * (1 - t * 0.35);
-        lockLift = 0.32;
-        pawlKick = Math.sin(t * Math.PI) * 0.38;
-        splashOp = Math.sin(t * Math.PI) * 0.85;
-        torquePulse = Math.max(torquePulse, Math.sin(t * Math.PI));
-    } else {
-        phaseIdx = 3;
-        const t = (cycleProgress - 0.85) / 0.15;
-        stepLerp = 1.0;
-        waterFill = 0.0;
-        leverTilt = 0.18 * (1 - t);
-        lockLift = 0.32 * (1 - t);
-    }
+    const phaseIdx = cycleProgress < 0.48 ? 0 : cycleProgress < 0.63 ? 1 : cycleProgress < 0.85 ? 2 : 3;
+    const pose = escapementPose(cycleProgress), stepLerp = pose.wheel;
+    const waterFill = phaseIdx === 0 ? cycleProgress / 0.48 : phaseIdx === 3 ? 0 : 1;
+    const splashOp = phaseIdx === 2 ? Math.sin((cycleProgress - 0.63) / 0.22 * Math.PI) * 0.85 : 0;
+    if (phaseIdx === 2) torquePulse = Math.max(torquePulse, splashOp / 0.85);
     torquePulse = Math.max(0, torquePulse - dt * 2.2);
 
     // 6. 套用後側樞輪、36 受水壺水位與天衡連桿變換
-    const curWheelAngle = baseWheelRad - stepLerp * STEP_ANGLE;
-    const absWheelAngle = -curWheelAngle;
+    const continuousSteps = shichenStepOffset * STEPS_PER_KE + stepCount + stepLerp;
+    const absWheelAngle = continuousSteps * STEP_ANGLE, curWheelAngle = -absWheelAngle;
     wheelRotor.rotation.z = curWheelAngle;
 
-    shuHengPivot.rotation.z = -leverTilt;
-    tianTiaoRod.position.y = 4.18 - leverTilt * 0.82;
-    tianHengPivot.rotation.z = -leverTilt * 0.78;
-    leftLockPivot.position.y = WHEEL_Y + WHEEL_R + 0.35 + lockLift * 0.86;
-    shuQuanHang.rotation.z = -shuHengPivot.rotation.z;
-    tianQuanHang.rotation.z = -tianHengPivot.rotation.z;
-    // 天衡到左天鎖的繩子，兩端各自跟著動
-    chainTop.set(-0.83, 0, -0.48).applyAxisAngle(chainAxis.set(0, 0, 1), tianHengPivot.rotation.z).add(tianHengPivot.position);
-    chainEnd.copy(leftLockPivot.position); chainEnd.y += 0.10;
+    shuHengPivot.rotation.z = pose.fork;
+    shuQuanHang.rotation.z = -pose.fork;
+    guanShePivot.rotation.z = pose.she;
+    tianTiaoRod.position.y = WHEEL_Y + ESC.she[1] + ESC.tiao[1] - pose.drop;
+    tianHengPivot.rotation.z = -pose.heng;
+    tianQuanHang.rotation.z = tianGuanHang.rotation.z = pose.heng;
+    const lift = ESC.chainArm * Math.sin(pose.heng), lockArm = ESC.lock[0] - ESC.heng[0] + ESC.chainArm;
+    leftLockPivot.rotation.z = -Math.asin(lift / lockArm);
+    rightLockPivot.rotation.z = pose.pawl;
+    // 天衡提起左天鎖的繩子，兩端各自跟著動
+    const slope = (ESC.lockTip[1] - ESC.lock[1]) / (ESC.lock[0] - ESC.lockTip[0]);
+    chainTop.set(WHEEL_X + ESC.heng[0] - ESC.chainArm, WHEEL_Y + ESC.heng[1] + lift, WHEEL_Z);
+    chainEnd.set(chainTop.x, WHEEL_Y + ESC.lock[1] + slope * lockArm + lift, WHEEL_Z);
     lockChain.position.copy(chainTop).add(chainEnd).multiplyScalar(0.5);
-    chainTop.sub(chainEnd);
-    lockChain.scale.y = chainTop.length();
-    lockChain.quaternion.setFromUnitVectors(chainAxis.set(0, 1, 0), chainTop.normalize());
-    rightLockPivot.rotation.z = pawlKick;
+    lockChain.scale.y = chainTop.y - chainEnd.y;
 
     // 更新 InstancedMesh 36 只受水壺動態水體
     for (let i = 0; i < BUCKET_COUNT; i++) {
@@ -3198,8 +3426,8 @@ function updateMasterSimulation(dt) {
         if (wAng < -Math.PI) wAng += Math.PI * 2;
 
         let lvl = 0;
-        if (Math.abs(wAng) < 0.09) lvl = waterFill;
-        else if (wAng < -0.09 && wAng > -1.80) lvl = 0.90;
+        if (wAng > -0.18 * stepLerp - 0.02 && wAng < 0.09 && i === ((Math.round(continuousSteps - stepLerp) % 36) + 36) % 36) lvl = stepLerp < 1 ? Math.max(waterFill, stepLerp > 0 ? 1 : 0) : 0.9;
+        else if (wAng < -0.02 && wAng > -1.80) lvl = 0.90;
         else if (wAng <= -1.80 && wAng > -2.35) lvl = Math.max(0, (wAng + 2.35) / 0.55) * 0.90;
 
         const ca = Math.cos(baseA), sa = Math.sin(baseA);
@@ -3226,32 +3454,38 @@ function updateMasterSimulation(dt) {
     }
 
     // 7. 全塔三層齒輪傳動鏈、五層報時輪閣、中層渾象、上層渾儀與天穹同步運動
-        horizDriveShaft.rotation.y = curWheelAngle;
+    horizDriveShaft.rotation.z = curWheelAngle;
+    // 昇水靠人力轉河車，不受樞輪節制：上輪往東轉，下輪被撥牙推著往西轉
+    if (isPlaying || singleStepActive) liftAngle += dt * 0.42 * waterSpeed;
+    liftUpper.rotation.z = -liftAngle;
+    liftLower.rotation.z = liftAngle;
+    groups.waterLift.visible = showLift;
 
     // 下層五層報時輪閣與上中兩層星象周日角（結合時辰跳轉偏移 shichenStepOffset + 擒縱累計步進）
-    const totalKeContinuous = shichenStepOffset + stepCount + stepLerp;
-    const diurnalAngle = (totalKeContinuous / 96) * Math.PI * 2;
-    // 樞輪每格 10° ×24/16 = 天柱 15°；下層 ×16/64、中層 ×18/16×16/72、上層 ×18/16×12/54，都等於 3.75°
-    const tianZhuAngle = diurnalAngle * 4;
-    tianZhuRotor.rotation.y = tianZhuAngle;
-    midBranchShaft.rotation.x = -tianZhuAngle * 1.125;
-    upperSlantShaft.rotation.y = -tianZhuAngle * 1.125;
+    const diurnalAngle = continuousSteps / STEPS_PER_DAY * Math.PI * 2;
+    // 地轂 12：天柱下輪 50、天柱中輪 12：機輪 144 → 樞輪五十圈，機輪一圈（一晝夜）
+    // 天輪 72：後轂 10、前轂 10：赤道牙 72；天柱上輪 10：後轂 20、前轂 9：天運環 54 → 渾象、渾儀都和機輪同速
+    tianZhuRotor.rotation.y = -diurnalAngle * 12;
+    tianAxisShaft.rotation.y = diurnalAngle * 7.2;
+    upperSlantShaft.rotation.z = -diurnalAngle * 6;
     // 夏至太陽（赤經 90°）在午正時位於正南中天
     const skyAngle = diurnalAngle - Math.PI + skyOffset;
 
-    pagodaCentralRotor.rotation.y = -diurnalAngle;
+    pagodaCentralRotor.rotation.y = diurnalAngle;
     globeRotor.rotation.y = -skyAngle;
     sanChenRotor.rotation.y = -skyAngle;
     skyDomeRotor.rotation.y = -skyAngle;
 
     // 8. 頂層三門司辰擊鐘鼓鉦揮臂與金色音波擴散光環
-    ['handbell', 'drum', 'bell'].forEach(k => {
+    ['handbell', 'drum', 'bell', 'gong'].forEach(k => {
         if (strikeTimers[k] > 0) strikeTimers[k] = Math.max(0, strikeTimers[k] - dt * 2.4);
     });
     const hit = k => Math.sin(strikeTimers[k] * Math.PI);
     f1DrumArm.swing.value = hit('drum');                          // 槌子平時立著，敲擊時落下
     f1HandbellArm.swing.value = hit('handbell');
     f1BellArm.swing.value = hit('bell');
+    f4GongArm.swing.value = hit('gong');
+    strikeInst.gong.rotation.z = Math.sin(strikeTimers.gong * Math.PI * 3) * 0.10;
     strikeInst.handbell.rotation.z = Math.sin(strikeTimers.handbell * Math.PI * 4) * 0.36;
     strikeInst.bell.rotation.z = Math.sin(strikeTimers.bell * Math.PI * 2) * 0.05;
 
@@ -3336,7 +3570,8 @@ function updateMasterSimulation(dt) {
         setText('compact-phase', SHORT_PHASES[phaseIdx]);
         for (let i = 0; i < 4; i++) document.getElementById(`phase-${i}`).classList.toggle('on', i === phaseIdx);
     }
-    setText('tele-steps', `${stepCount % 36} / 36`);
+    const nowK = keAt(totalSteps());
+    setText('tele-steps', `${nowK.into} / ${nowK.len}`);
     setText('tele-wheel', `${Math.round(THREE.MathUtils.radToDeg(absWheelAngle)) % 360}°`);
     setText('tele-alt', `${Math.round(altDeg)}°`);
     const starName = targetStar.name.replace(/\(.*/, '');
@@ -3350,7 +3585,8 @@ const CAMERA_PRESETS = {
     panorama:   { pos: [12.5, 9.8, 15.6],  look: [0.0, 6.2, -0.4], scale: 1.22 },
     lowAngle:   { pos: [-2.65, 2.35, 8.35], look: [0.25, 3.25, 1.15], scale: 1.14 },
     escapement: { pos: [-4.4, 5.6, -10.0], look: [WHEEL_X + 0.5, 3.5, WHEEL_Z], scale: 1.20 },
-    tianzhu:    { pos: [-7.4, 6.4, 5.2],   look: [TIANZHU_X + 0.5, 5.2, 0.0], scale: 1.18 },
+    lift:       { pos: [5.4, 5.6, -13.2], look: [1.5, 2.75, -5.0], scale: 1.16 },
+    tianzhu:    { pos: [-8.6, 5.7, -1.5],   look: [TIANZHU_X, 5.3, -1.3], scale: 1.18 },
     pagoda:     { pos: [0.0, 3.3, 8.6],    look: [0.0, 2.9, 1.8], scale: 1.42 },
     globe:      { pos: [0.75, 7.75, 4.5],  look: [0.0, GLOBE_Y, 0.0], scale: 1.18 },
     armillary:  { pos: [1.9, 14.3, 4.9],   look: [0.0, ARMILLARY_Y - 0.1, 0.0], scale: 1.12 }
@@ -3358,6 +3594,7 @@ const CAMERA_PRESETS = {
 
 function switchPreset(key) {
     const p = CAMERA_PRESETS[key] || CAMERA_PRESETS.panorama;
+    showLift = key !== 'escapement'; // 看擒縱時先收起前面的昇水架，才不會擋住格叉
     orbitCtrl.flyTo(p.pos, p.look, p.scale);
 
     // 若切換至渾儀視角且板屋關閉，自動滑開板屋方便觀察追星
@@ -3498,7 +3735,7 @@ function bindUIEvents() {
         document.querySelectorAll('.star-btn').forEach(o => o.setAttribute('aria-pressed', o === b));
         if (!roofOpen) { roofOpen = true; syncRoofBtn(); }
     }));
-    document.querySelectorAll('.jump-btn').forEach(b => b.addEventListener('click', () => jumpToKe(Number(b.dataset.shichen) * 4)));
+    document.querySelectorAll('.jump-btn').forEach(b => b.addEventListener('click', () => jumpToKe(Number(b.dataset.shichen) * STEPS_PER_HALF / STEPS_PER_KE)));
 
     on('play-btn', () => { isPlaying = !isPlaying; singleStepActive = false; syncPlayBtn(); });
     on('step-btn', () => {
@@ -3507,7 +3744,7 @@ function bindUIEvents() {
         cycleProgress = Math.max(cycleProgress, 0.46); // 從快滿水開始；已在開鎖途中就讓它走完，不倒退
         syncPlayBtn();
     });
-    on('strike-btn', () => jumpToKe(Math.round(shichenStepOffset) + stepCount + (cycleProgress >= 0.63 ? 2 : 1)));
+    on('strike-btn', () => jumpToKe(nextReport(totalSteps() + (cycleProgress >= 0.63 ? 1 : 0)) / STEPS_PER_KE));
     on('audio-btn', () => {
         audioSynth.enabled = !audioSynth.enabled;
         setState('audio-btn', '聲音', audioSynth.enabled ? '開' : '關');
@@ -3569,8 +3806,8 @@ function roundPoints() {
 
 function bakeStaticMeshes() {
     const roots = new Set([
-        ...Object.values(groups), wheelRotor, shuHengPivot, tianTiaoRod, tianHengPivot, shuQuanHang, tianQuanHang, leftLockPivot, rightLockPivot,
-        horizDriveShaft, tianZhuRotor, midBranchShaft, upperSlantShaft, pagodaCentralRotor,
+        ...Object.values(groups), liftUpper, liftLower, wheelRotor, shuHengPivot, tianTiaoRod, tianHengPivot, shuQuanHang, tianQuanHang, leftLockPivot, rightLockPivot,
+        horizDriveShaft, tianZhuRotor, tianAxisShaft, upperSlantShaft, pagodaCentralRotor, guanShePivot, tianGuanHang,
         globeRotor, sanChenRotor, siYouRotor, sightTubePivot, roofRidgeCap,
         ...roofPanelsL.map(p => p.grp), ...roofPanelsR.map(p => p.grp)
     ]);
@@ -3765,7 +4002,7 @@ function initMasterApp() {
     applyShellMode();
     initHotspots();
     bindUIEvents();
-    triggerBellDrumStrike(shichenStepOffset, false);
+    triggerBellDrumStrike(totalSteps(), false);
 
     const onResize = () => {
         const cw = Math.max(1, container.clientWidth), ch = Math.max(1, container.clientHeight);

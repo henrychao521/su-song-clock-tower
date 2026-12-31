@@ -1,7 +1,7 @@
-// 即時時鐘：沿用 app.js 的模型，把模擬時間換成裝置的當地時間。一晝夜九十六格，每格十五分鐘。
+// 即時時鐘：沿用 app.js 的模型，把模擬時間換成裝置的當地時間。一晝夜一百刻，一刻十四分二十四秒，樞輪放過十八斗，每斗四十八秒。
 'use strict';
-const KE_MS = 900000;
-const ACTION_MS = 7000;     // 每刻最後七秒：壺滿、撥開關舌、放過一格，剛好在整刻報時
+const STEP_MS = 86400000 / STEPS_PER_DAY;
+const ACTION_MS = 7000;     // 每斗最後七秒：壺滿、撥開關舌、放過一格，最後一斗剛好在報時的那一刻放完
 const SHOT_MS = 45000;      // 自動換視角的間隔
 const FRAME_MS = 1000 / 31; // 待機畫面約三十格就夠，省電
 
@@ -21,16 +21,15 @@ const SHOTS = [
     { key: 'plaques', name: '報刻木人', sway: 0.05, pos: [0, 3.5, 4.7], look: [0, 3.42, 1.4] }
 ];
 const DOORS = {
-    handbell: { x: -0.4545, text: '左門緋衣木人搖鈴，報時初' },
-    drum: { x: 0, text: '中門綠衣木人擊鼓，報刻' },
-    bell: { x: 0.4545, text: '右門紫衣木人扣鐘，報時正' }
+    handbell: { x: 0.4545, text: '東門緋衣木人搖鈴，報時初', act: '搖鈴' },
+    drum: { x: 0, text: '中門綠衣木人擊鼓，報刻', act: '擊鼓' },
+    bell: { x: -0.4545, text: '西門紫衣木人扣鐘，報時正', act: '扣鐘' }
 };
-const strikeKind = ke => ke % 4 ? 'drum' : (ke % 8 === 0 ? 'bell' : 'handbell');
 // 報時的一場戲，秒數以整刻為零點
 const PLAY_START = -11, STRIKE_CUT = -1.6, PLAQUE_CUT = 5.5, PLAY_END = 13;
 let demoAt = null, playPart = '', extraStrikes = 0;
 let shotIdx = 0, shotAt = 0, tour = true, lastTouch = -1e9;
-let shownKe = null, sunDay = null, lastFrame = 0, swayPrev = 0;
+let shownStep = null, shownStepRaw = null, sunDay = null, lastFrame = 0, swayPrev = 0;
 
 // 太陽當天的赤經、赤緯（度），低精度公式，誤差遠小於畫面看得出來的程度
 function sunPosition(date) {
@@ -52,33 +51,39 @@ function setSkyForDate(date) {
     [globeStarBeads.sun, skyStarBeads.sun].forEach(b => b.position.copy(celestialVec3(sun.ra, sun.dec, b.position.length())));
     // 讓太陽在當地正午十二點位於正南
     skyOffset = THREE.MathUtils.degToRad(sun.ra - 90);
+    layoutNightTier(sun.dec); // 夜長隨季節變，第五層木人跟著換位置
 }
 
 // 望筒對準現在看得到的目標：白天看太陽，晚上找一顆在地平線上的亮星
 function pickTarget(ke) {
-    const sky = (ke / 96) * Math.PI * 2 - Math.PI + skyOffset;
+    const sky = (ke / KE_PER_DAY) * Math.PI * 2 - Math.PI + skyOffset;
     activeStarKey = ['sun', 'vega', 'betelgeuse', 'antares'].find(k => targetAltitude(TARGET_STARS[k], sky) > 3) || 'sun';
 }
 
 function syncToClock() {
     const d = nowDate();
     const local = d.getTime() - d.getTimezoneOffset() * 60000;
-    const keTotal = Math.floor(local / KE_MS), into = local - keTotal * KE_MS;
-    const ke = keTotal % 96, fill = KE_MS - ACTION_MS;
+    const steps = Math.floor(local / STEP_MS), part = local - steps * STEP_MS, fill = STEP_MS - ACTION_MS;
+    // 上一次、下一次報時落在第幾斗（刻、時初、時正都算）
+    const last = steps - keAt(steps).into, next = nextReport(steps);
+    const into = local - last * STEP_MS, toNext = next * STEP_MS - local;
 
-    stepCount = keTotal % 288;  // 樞輪三十六格、一晝夜九十六格的共同週期，跨午夜也不會跳
+    stepCount = steps % STEPS_PER_DAY;  // 一晝夜樞輪剛好五十圈，跨午夜也不會跳
     shichenStepOffset = 0;
-    baseWheelRad = -stepCount * STEP_ANGLE;
-    cycleProgress = into < fill ? 0.48 * into / fill : 0.48 + 0.52 * (into - fill) / ACTION_MS;
+    cycleProgress = part < fill ? 0.48 * part / fill : 0.48 + 0.52 * (part - fill) / ACTION_MS;
 
     const day = Math.floor(local / 86400000);
     if (day !== sunDay) { sunDay = day; setSkyForDate(d); }
-    if (keTotal !== shownKe) {
-        const live = shownKe !== null && keTotal === shownKe + 1 && into < 3000;
-        shownKe = keTotal;
-        pickTarget(ke);
-        if (live) { demoAt = null; triggerBellDrumStrike(ke, true); extraStrikes = 2; } // 剛好走到這一刻才報時，休眠醒來不補敲
-        $('ck-ke').textContent = keLabel(ke);
+    if (last !== shownStep) {
+        const live = shownStep !== null && last > shownStep && into < 3000;
+        shownStep = last;
+        pickTarget(mod(last, STEPS_PER_DAY) / STEPS_PER_KE);
+        if (live) { demoAt = null; triggerBellDrumStrike(last, true); extraStrikes = 2; } // 剛好走到這一刻才報時，休眠醒來不補敲
+        $('ck-ke').textContent = keLabel(last / STEPS_PER_KE);
+    }
+    if (steps !== shownStepRaw) { // 夜漏金鉦不一定落在整刻上
+        if (shownStepRaw !== null && steps === shownStepRaw + 1 && part < 3000) strikeGong(steps);
+        shownStepRaw = steps;
     }
     const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     if ($('ck-time').textContent !== hm) {
@@ -89,10 +94,10 @@ function syncToClock() {
         $('clock-face').style.transform = `translate(${(m % 5) * 3 - 6}px, ${(m % 7) * 2 - 6}px)`;
     }
     if (!playPart || playPart === 'wheel') {
-        const left = Math.ceil((KE_MS - into) / 1000);
+        const left = Math.ceil(toNext / 1000);
         setText('ck-next', left > 60 ? `${Math.ceil(left / 60)} 分鐘後木人報時` : `${left} 秒後木人報時`);
     }
-    return into;
+    return [into, toNext];
 }
 
 function flyClose(pos, look) {
@@ -109,9 +114,12 @@ function showShot(i) {
 }
 
 // 現在演到哪裡（秒）；不在報時段落就回傳 null
-function playTime(into) {
-    const sec = into / 1000, toNext = sec - KE_MS / 1000;
-    if (toNext > PLAY_START) return toNext;
+function playTime([into, left]) {
+    const sec = into / 1000;
+    if (-left / 1000 > PLAY_START) { // 快到整刻：示範還在演就中止，讓給真的報時
+        if (demoAt !== null) { demoAt = null; extraStrikes = 0; }
+        return -left / 1000;
+    }
     if (demoAt !== null) {
         const t = (performance.now() - demoAt) / 1000 + STRIKE_CUT;
         if (t < PLAY_END) return t;
@@ -133,10 +141,9 @@ function updatePlay(into) {
         if (playPart) { playPart = ''; if (tour) showShot(0); }
         return false;
     }
-    const nowKe = shownKe % 96;
     // 整刻前的鏡頭要先對準「下一刻」會動的木人
-    const ke = demoAt === null && t < 0 ? (nowKe + 1) % 96 : nowKe;
-    const kind = strikeKind(ke), door = DOORS[kind];
+    const step = demoAt === null && t < 0 ? nextReport(shownStep) : shownStep, k = keAt(step);
+    const kind = strikeKind(step), door = DOORS[kind];
     const part = t < STRIKE_CUT ? 'wheel' : t < PLAQUE_CUT ? 'strike' : 'plaque';
     const follow = tour || demoAt !== null;
     if (part !== playPart) {
@@ -145,15 +152,15 @@ function updatePlay(into) {
         else if (part === 'strike') { if (follow) flyClose([door.x + 0.02, 4.93, 4.65], [door.x + 0.02, 4.8, 2.8]); }
         else {
             // 逢時初、時正看第二層的時辰牌，其餘看第三層的刻牌
-            const hour = ke % 4 === 0;
+            const hour = k.sub === 0;
             if (follow) hour ? flyClose([0, 4.06, 3.75], [0, 3.95, 1.4]) : flyClose([0, 3.1, 3.45], [0, 2.98, 1.45]);
-            setText('ck-next', hour ? `第二層木人捧出「${SHICHEN_24[ke / 4]}」牌` : `第三層木人捧出「${Math.floor(ke / 4) % 2 ? '初' : '正'}${KE_NAMES[ke % 4]}」牌`);
+            setText('ck-next', hour ? `第二層木人捧出「${SHICHEN_24[k.half]}」牌` : `第三層木人捧出「${k.half % 2 ? '初' : '正'}${KE_NAMES[k.sub]}」牌`);
         }
-        if (part === 'strike') setText('ck-next', door.text);
     }
+    if (part === 'strike') setText('ck-next', t < 0 ? `木人準備${door.act}` : door.text);
     // 敲三下，讓人看清楚動作
     const due = 3 - extraStrikes;
-    if (extraStrikes && t >= 0 && t >= due * 1.5) { extraStrikes--; triggerBellDrumStrike(ke, true); }
+    if (extraStrikes && t >= 0 && t >= due * 1.5) { extraStrikes--; triggerBellDrumStrike(step, true); }
     return follow;
 }
 

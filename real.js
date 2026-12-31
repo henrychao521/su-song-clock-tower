@@ -171,6 +171,15 @@ function setSideWalls(opacity) {
     sideMaterials.forEach(m => { m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity === 1; m.needsUpdate = true; });
 }
 
+// 塔身內 z≈-0.85 的四根斜撐會撞到轉動的木人輪，把它們的三角面拿掉
+function dropBraces(o) {
+    const g = o.geometry, p = g.attributes.position, ix = g.index.array, keep = [], v = new THREE.Vector3();
+    const hit = i => { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); return v.z > -0.94 && v.z < -0.76 && v.y > 2.45 && v.y < 5.05 && Math.abs(v.x) > 0.6 && Math.abs(v.x) < 2.5; };
+    for (let i = 0; i < ix.length; i += 3) if (!(hit(ix[i]) && hit(ix[i + 1]) && hit(ix[i + 2]))) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+    o.userData.dropped = (ix.length - keep.length) / 3;
+    g.setIndex(keep);
+}
+
 const placedNodes = []; // 換成精簡模型時要先拿掉舊的
 async function loadRealTower() {
     try {
@@ -217,6 +226,7 @@ async function loadRealTower() {
             if (name === 'roofRidge') { atlas = 'roof'; parent = roofRidgeCap; }
             if (!parent) return;
             const side = name === 'left' || name === 'right';
+            if (name === 'core') node.traverse(o => { if (o.isMesh) dropBraces(o); });
             node.traverse(o => {
                 if (!o.isMesh) return;
                 o.material = material(o.material.name.split('.')[0], atlas, side);

@@ -2,15 +2,16 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>水運儀象臺時鐘｜用北宋天文鐘塔看現在幾點</title>
-<meta name="description" content="九百多年前的天文鐘塔，照你現在的時間走。水慢慢蓄滿，每十五分鐘放過一格、報一次時，放在桌上就是待機時鐘。">
+<meta name="description" content="九百多年前的天文鐘塔，照你現在的時間走。水慢慢蓄滿，每四十八秒放過一斗，照一晝夜百刻報時，放在桌上就是待機時鐘。">
 <meta name="theme-color" content="#0b0e14">
 <meta name="color-scheme" content="dark">
 <meta name="darkreader-lock">
 <meta property="og:type" content="website">
 <meta property="og:title" content="水運儀象臺時鐘">
-<meta property="og:description" content="九百多年前的天文鐘塔，照你現在的時間走。水慢慢蓄滿，每十五分鐘放過一格、報一次時，放在桌上就是待機時鐘。">
+<meta property="og:description" content="九百多年前的天文鐘塔，照你現在的時間走。水慢慢蓄滿，每四十八秒放過一斗，照一晝夜百刻報時，放在桌上就是待機時鐘。">
 <meta property="og:url" content="https://henrychao521.github.io/su-song-clock-tower/clock/">
 <meta property="og:image" content="https://henrychao521.github.io/su-song-clock-tower/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -25,7 +26,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="水運儀象臺">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0e14'/%3E%3Cg fill='none' stroke='%23d4a853' stroke-width='2.4'%3E%3Ccircle cx='16' cy='16' r='10'/%3E%3Cellipse cx='16' cy='16' rx='10' ry='4' transform='rotate(-35 16 16)'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="../style.css?v=20261229a">
+<link rel="stylesheet" href="../style.css?v=20270101a">
 <link rel="stylesheet" href="clock.css?v=20261228d">
 </head>
 <body>
@@ -63,10 +64,10 @@
     <h2 id="info-title"></h2>
     <p id="info-desc"></p>
     <ol class="phases" aria-label="擒縱四階段">
-      <li id="phase-0">蓄水</li><li id="phase-1">壓關舌</li><li id="phase-2">開鎖</li><li id="phase-3">鎖定</li>
+      <li id="phase-0">蓄水</li><li id="phase-1">擊關舌</li><li id="phase-2">開鎖</li><li id="phase-3">鎖定</li>
     </ol>
     <dl class="tele">
-      <div><dt>樞輪格數</dt><dd id="tele-steps">0 / 36</dd></div>
+      <div><dt>這一刻的斗數</dt><dd id="tele-steps">0 / 18</dd></div>
       <div><dt>樞輪轉角</dt><dd id="tele-wheel">0°</dd></div>
       <div><dt>目標高度</dt><dd id="tele-alt">—</dd></div>
       <div><dt>剛才報時</dt><dd id="strike-toast">—</dd></div>
@@ -96,6 +97,7 @@
     <button type="button" data-preset="panorama" class="preset-btn">全塔</button>
     <button type="button" data-preset="lowAngle" class="preset-btn">左前仰視</button>
     <button type="button" data-preset="escapement" class="preset-btn">樞輪與擒縱</button>
+    <button type="button" data-preset="lift" class="preset-btn">昇水</button>
     <button type="button" data-preset="tianzhu" class="preset-btn">天柱傳動</button>
     <button type="button" data-preset="pagoda" class="preset-btn">報時木閣</button>
     <button type="button" data-preset="globe" class="preset-btn">渾象</button>
@@ -104,7 +106,7 @@
   <div class="panel controls">
     <div class="btns">
       <button type="button" id="play-btn">暫停</button>
-      <button type="button" id="step-btn">走一格</button>
+      <button type="button" id="step-btn">走一斗</button>
       <button type="button" id="strike-btn">下一刻</button>
       <button type="button" id="audio-btn" aria-pressed="false">聲音：關</button>
       <button type="button" id="shell-btn">外牆：半透</button>
@@ -122,25 +124,29 @@
   <h2 id="about-title" tabindex="-1" autofocus>這個模型哪些照原書、哪些簡化了？</h2>
   <h3>依《新儀象法要》呈現</h3>
   <ul>
-    <li>樞輪有七十二輻、三十六個受水壺；水滿後撥開關舌，左天鎖打開，放過一格。</li>
-    <li>木閣第一層：時初左門搖鈴、刻至中門擊鼓、時正右門扣鐘，木人依序穿緋、綠、紫衣。</li>
-    <li>第二層二十四木人報時初、時正；第三層九十六木人報刻；第四層夜間擊金鉦；第五層報夜漏更籌。</li>
-    <li>天柱用木頭製作；渾儀在上、渾象在中、樞輪在北側。</li>
+    <li>樞輪有七十二輻、三道輪輞、三十六個受水壺；格叉托住受水壺，水滿後落下，壺側的鐵撥牙擊開關舌，天條拉動天衡，抬起天關和左天鎖，放過一斗；右天鎖防止倒轉。</li>
+    <li>木閣第一層：時初左門搖鈴、刻至中門擊鼓、時正右門扣鐘，木人依序穿緋、綠、紫衣。原書的左右以面向南方為準，所以左門在東，是觀眾看過去的右手邊。</li>
+    <li>第二層二十四木人報時初、時正；第三層九十六木人報刻；第四層木人在夜裡每次報更籌時擊金鉦；第五層報夜漏：日入、昏、五更二十五籌、待旦十刻、曉、日出，共三十九人，只排在日落到日出這一段。</li>
+    <li>一晝夜一百刻：機輪六百牙轉一圈，六牙是一刻，五十牙是一個時辰。時初、時正之後各報一刻到四刻，二十四次乘四刻，剛好是第三層的九十六人。</li>
+    <li>水的循環：退水壺、昇水下壺、昇水下輪、昇水上壺、昇水上輪、天河、天池、平水壺，再注入受水壺。河車由人力轉動，上下兩輪轉向相反。</li>
+    <li>樞輪軸南端的地轂撥動天柱。天柱中輪推動機輪，機輪軸頂的天輪帶動渾象；天柱上輪經天轂帶動渾儀。渾儀在上、渾象在中、樞輪在北側。</li>
   </ul>
   <h3>為了看得懂而簡化</h3>
   <ul>
-    <li>原書一晝夜分一百刻，時鐘用九十六刻，每刻剛好十五分鐘；樞輪每走一格算一刻。時辰依裝置的當地時間換算。報時時連敲三下是為了看清楚動作，原書沒有寫敲幾下。</li>
-    <li>原書的撥牙機輪有六百牙、渾象赤道牙有四百七十八牙。模型改用較少的齒，但轉速比前後一致。</li>
-    <li>天柱畫在塔的左側，方便觀察；原書的天柱從渾儀正下方的鰲雲裡穿上去。</li>
-    <li>昇水的河車、天池只簡略表示；夜漏兩層只呈現外觀，沒有隨季節換箭。</li>
-    <li>第一層搖鈴、擊鼓、扣鐘的三個木人原本在門內，模型移到門前，才看得清楚動作。</li>
+    <li>樞輪每刻放過幾斗，原書沒有明寫。這裡採用土屋榮夫 1993 年的復原設計值：每刻十八斗，實際速度是每斗四十八秒、一晝夜轉五十圈。時辰依裝置的當地時間換算，沒有換成真太陽時。報時時連敲三下是為了看清楚動作，原書沒有寫敲幾下。</li>
+    <li>九十六個報刻木人為什麼不是一百個，原書沒有解釋；上面的計算方式是依原書的牙數和《宋史》的刻制推算的。</li>
+    <li>原書的撥牙機輪有六百牙、渾象赤道牙有四百七十八牙。模型改用較少的齒，每一對齒輪的轉速仍照齒數計算。</li>
+    <li>原書的天柱從渾儀正下方的鰲雲裡穿上去；模型的天柱立在樞輪和木人輪之間，再用天轂的長軸接到渾儀。</li>
+    <li>受水壺會不會自己翻轉，學界還有爭論；模型的水壺固定在輪上。</li>
+    <li>昇水上下輪畫得比原書比例稍大，水位高低和支架是示意；看擒縱時會先收起昇水架，才不會擋住。北邊木閣上轉動河車的人沒有畫出來。鐘鼓輪和金鉦輪上有撥牙，撥牙到木人手臂之間的連桿原書沒有細寫，模型省略。原書用六十一支箭隨節氣調整夜漏，模型改用日出日落時間計算；每一籌的木人站在哪個角度，原書沒有寫，是推算的。</li>
+    <li>第一層搖鈴、擊鼓、扣鐘的木人和第四層擊金鉦的木人原本在門內，模型移到門前，才看得清楚動作。</li>
     <li>木人的服色和手上的東西依原書；原書沒有細寫長相，臉型、幞頭、腰帶和長柄牌參考國立自然科學博物館的 1:1 復原品。木人、渾儀的青銅龍柱和門板上的飛鳥浮雕是 AI 生成的造型，不是掃描，也不是文物照片。</li>
     <li>建築尺寸、斗拱、門窗、欄杆、外牆花紋與顏色是示意；門窗開得比較大，是為了看得到裡面的木人。這些都不能當成復原圖使用。</li>
     <li>太陽位置依今天的日期計算，並假設中午十二點在正南方；星空以開封的緯度呈現，和你所在地看到的會有差異。恆星與星官連線採現代整理的資料與座標，只畫開封看得到的部分，和北宋當時略有出入。</li>
     <li>背景一律畫成夜空，方便看清楚星星；白天的時辰也一樣。</li>
   </ul>
   <h3>資料來源</h3>
-  <p>蘇頌《新儀象法要》（四庫全書本，維基文庫）：<a href="https://zh.wikisource.org/wiki/新儀象法要_(四庫全書本)/卷上" target="_blank" rel="noopener">卷上</a>、<a href="https://zh.wikisource.org/wiki/新儀象法要_(四庫全書本)/卷中" target="_blank" rel="noopener">卷中</a>、<a href="https://zh.wikisource.org/wiki/新儀象法要_(四庫全書本)/卷下" target="_blank" rel="noopener">卷下</a>。木人造型參考：國立自然科學博物館<a href="https://www.nmns.edu.tw/ch/exhibitions/galleries/human-cultures-hall/chinese-science-and-technology/water-powered-clock/index.html" target="_blank" rel="noopener">水運儀象臺展品介紹</a>與導覽影片。3D 繪圖使用 <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a>（MIT 授權），星圖資料取自 <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a>（BSD 授權），木紋與環境光取自 <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>（CC0）。</p>
+  <p>土屋榮夫〈水運儀象台の復元〉，《日本時計学会誌》145（1993），56–70。蘇頌《新儀象法要》（四庫全書本，維基文庫）：<a href="https://zh.wikisource.org/wiki/新儀象法要_(四庫全書本)/卷上" target="_blank" rel="noopener">卷上</a>、<a href="https://zh.wikisource.org/wiki/新儀象法要_(四庫全書本)/卷中" target="_blank" rel="noopener">卷中</a>、<a href="https://zh.wikisource.org/wiki/新儀象法要_(四庫全書本)/卷下" target="_blank" rel="noopener">卷下</a>。木人造型參考：國立自然科學博物館<a href="https://www.nmns.edu.tw/ch/exhibitions/galleries/human-cultures-hall/chinese-science-and-technology/water-powered-clock/index.html" target="_blank" rel="noopener">水運儀象臺展品介紹</a>與導覽影片。3D 繪圖使用 <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a>（MIT 授權），星圖資料取自 <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a>（BSD 授權），木紋與環境光取自 <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>（CC0）。</p>
   <h3>製作</h3>
   <p>趙珩宇，建國中學生活科技教師。參訪國立自然科學博物館的水運儀象臺後，用 AI 協助重現。更多文章與作品：<a href="https://livingtech.education" target="_blank" rel="noopener">生活科技教室</a>、<a href="https://www.youtube.com/@henrychao521" target="_blank" rel="noopener">YouTube</a>、<a href="https://henrychao521.github.io/" target="_blank" rel="noopener">作品站</a>。</p>
   <form method="dialog"><button>關閉</button></form>
@@ -156,9 +162,9 @@
 <script src="../vendor/GLTFLoader.js?v=20261228d"></script>
 <script src="../vendor/meshopt_decoder.js?v=20261228d"></script>
 <script src="../quality.js?v=20261229a"></script>
-<script src="../real.js?v=20261229a"></script>
+<script src="../real.js?v=20270101a"></script>
 <script src="../stars.js?v=20261228d"></script>
-<script src="../app.js?v=20261229a"></script>
-<script src="clock.js?v=20261228e"></script>
+<script src="../app.js?v=20270101a"></script>
+<script src="clock.js?v=20270101a"></script>
 </body>
 </html>

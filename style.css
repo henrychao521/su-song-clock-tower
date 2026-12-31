@@ -71,7 +71,7 @@ dialog form{margin-top:18px}
 
 @media (min-width:900px){
   #top-ui{left:14px;top:14px;right:auto;width:370px}
-  #hud-drawer{max-height:calc(100vh - 250px)}
+  #hud-drawer{max-height:calc(100vh - 280px)}
   #bottom-ui{left:50%;right:auto;transform:translateX(-50%);width:min(920px,calc(100vw - 28px));bottom:12px}
   .btns{grid-template-columns:repeat(8,1fr)}
 }
